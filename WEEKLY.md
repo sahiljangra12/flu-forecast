@@ -1,0 +1,21 @@
+# Weekly submission routine
+
+Every Wednesday during the season (last due date 26 May 2027). The CDC posts the new week of
+data around midday Eastern; forecasts are due by 11 PM Eastern and late ones are not accepted.
+
+1. `pip install -r requirements.txt`
+2. `python scripts/fetch_data.py`. The newest week must end on the Saturday just gone. If it
+   does not, the CDC has not posted yet: wait and try again.
+3. `python scripts/forecast.py`. The reference date is the coming Saturday. This writes
+   `results/submissions/<date>-SahilLab-Trio.csv`, `<date>-all-models.csv` and `<date>-forecast.png`.
+4. `python scripts/check_submission.py results/submissions/<date>-SahilLab-Trio.csv` must print `OK`.
+5. In the fork `sahiljangra12/FluSight-forecast-hub`, make a branch `SahilLab-Trio-<date>` from
+   `main`, add the file as `model-output/SahilLab-Trio/<date>-SahilLab-Trio.csv` and push it.
+6. Open a pull request from that branch to `cdcepi/FluSight-forecast-hub` `main`, titled
+   `Add SahilLab-Trio forecast for <date>`.
+7. Wait for the hub's "Hub Submission Validation" check on the pull request. Fix and push again
+   if it fails. A CDC maintainer merges it afterwards.
+8. Commit the three output files and the refreshed `data/hosp_final.csv` to this repo.
+
+To stay in the CDC's end-of-season evaluation a model must submit at least 75% of the season's
+weeks. The first seven weeks of 2026-27 were missed, so at most one more can be.

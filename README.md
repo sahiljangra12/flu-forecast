@@ -83,7 +83,7 @@ pip install -r requirements.txt
 
 On a Mac, LightGBM may also need `brew install libomp`.
 
-Each week, after the CDC updates its data on Wednesday:
+Each week, after the CDC updates its data on Wednesday (the full routine is in `WEEKLY.md`):
 
 ```
 python scripts/fetch_data.py                      # newest admissions table
