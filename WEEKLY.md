@@ -15,7 +15,9 @@ data around midday Eastern; forecasts are due by 11 PM Eastern and late ones are
    `Add SahilLab-Trio forecast for <date>`.
 7. Wait for the hub's "Hub Submission Validation" check on the pull request. Fix and push again
    if it fails. A CDC maintainer merges it afterwards.
-8. Commit the three output files and the refreshed `data/hosp_final.csv` to this repo.
+8. `python scripts/build_site.py` to refresh the website data in `docs/data/`.
+9. Commit the three output files, the refreshed `data/hosp_final.csv` and `docs/` to this repo.
+   GitHub Pages republishes https://sahiljangra12.github.io/flu-forecast/ within a minute or two.
 
 To stay in the CDC's end-of-season evaluation a model must submit at least 75% of the season's
 weeks. The first seven weeks of 2026-27 were missed, so at most one more can be.

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trio — Live flu hospital forecasts · Sahil Lab</title>
+<meta name="description" content="Weekly forecasts of US flu hospital admissions for every state, one to four weeks ahead. A Bayesian, gradient boosting and neural network ensemble submitted to the CDC FluSight challenge.">
+<meta property="og:title" content="Trio — Live flu hospital forecasts">
+<meta property="og:description" content="Four weeks of flu hospital admissions, forecast for every US state. Submitted to CDC FluSight every week.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Cpath d='M6 22 L12 16 L17 19 L26 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>history.scrollRestoration = "manual"; window.scrollTo(0, 0);</script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="dot"></span>Trio</a>
+    <div class="nav-links">
+      <a href="#forecast">Forecast</a>
+      <a href="#states">States</a>
+      <a href="#models">Models</a>
+      <a href="#record">Track record</a>
+      <a href="#replay">Replay</a>
+      <a href="#method">Method</a>
+      <a class="nav-cta" href="https://github.com/sahiljangra12/flu-forecast">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero" id="top">
+  <div class="pill"><span class="live-dot"></span><span id="status-pill">Live on the CDC FluSight hub</span></div>
+  <h1 class="headline">See flu coming.<br><span class="grad">Four weeks ahead.</span></h1>
+  <p class="lede" style="margin:22px auto 0">Every Wednesday, three different kinds of model forecast flu hospital admissions for all 50 states, DC, Puerto Rico and the nation. Their average goes to the CDC.</p>
+
+  <div class="hero-card reveal in" id="forecast">
+    <div class="hero-card-head">
+      <div>
+        <div class="hc-title" id="hc-title">United States · weekly flu hospital admissions</div>
+        <div class="hc-big" id="hc-big">—</div>
+        <div class="hc-sub" id="hc-sub">Loading the latest forecast…</div>
+      </div>
+      <div class="seg" id="hero-range">
+        <button data-w="20" class="on">This season</button>
+        <button data-w="999">Since 2022</button>
+      </div>
+    </div>
+    <div class="chart" id="hero-chart"></div>
+    <div class="chart-legend">
+      <span><i class="ln" style="border-color:var(--ink)"></i>Reported admissions</span>
+      <span><i class="ln" style="border-color:var(--blue)"></i>Trio median forecast</span>
+      <span><i class="sw" style="background:rgba(0,113,227,.35)"></i>50% range</span>
+      <span><i class="sw" style="background:rgba(0,113,227,.12)"></i>95% range</span>
+      <span id="hero-cdc-key" style="display:none"><i class="ln" style="border-color:var(--cdc);border-top-style:dashed"></i>CDC ensemble median</span>
+    </div>
+  </div>
+  <div class="stats reveal" id="hero-stats"></div>
+</header>
+
+<!-- STATES -->
+<section id="states">
+  <div class="wrap center reveal">
+    <p class="eyebrow">Every state</p>
+    <h2 class="h2">Fifty-three forecasts.<br>One glance.</h2>
+    <p class="lede">Each tile is a forecast. Pick what to colour by, then tap a state to see its four-week outlook.</p>
+    <div class="controls">
+      <div class="seg" id="map-metric">
+        <button data-m="trend" class="on">4-week trend</button>
+        <button data-m="rate">Rate per 100k</button>
+        <button data-m="skill">Past accuracy</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap map-wrap reveal">
+    <div class="card">
+      <div class="tilemap" id="tilemap"></div>
+      <div class="legend" id="map-legend"></div>
+    </div>
+    <div class="card state-panel" id="state-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 id="sp-name">—</h3>
+        <select id="loc-select" aria-label="Choose a location"></select>
+      </div>
+      <div class="kv" id="sp-kv"></div>
+      <div class="chart" id="state-chart"></div>
+      <p class="note" id="sp-note" style="font-size:13px;color:var(--ink-2);margin:8px 0 0"></p>
+    </div>
+  </div>
+</section>
+
+<!-- MODELS -->
+<section id="models" style="background:#fff">
+  <div class="wrap center reveal">
+    <p class="eyebrow">Three models</p>
+    <h2 class="h2">Three ways of thinking.<br>One forecast.</h2>
+    <p class="lede">A statistician, a decision-tree machine and a neural network each make their own forecast. Where they disagree, the average is usually closer to the truth than any one of them.</p>
+  </div>
+  <div class="wrap models reveal" id="model-cards"></div>
+  <div class="wrap reveal" style="margin-top:18px">
+    <div class="card" style="background:var(--bg)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+        <div><h3 style="margin:0">Side by side: <span id="mc-loc">United States</span></h3>
+        <p class="note" style="margin:4px 0 0">Median forecast from each model, and the Trio average that is submitted.</p></div>
+        <select id="mc-select" aria-label="Choose a location for the model comparison"></select>
+      </div>
+      <div class="chart" id="models-chart" style="margin-top:12px"></div>
+      <div class="chart-legend" id="models-legend"></div>
+    </div>
+  </div>
+</section>
+
+<!-- TRACK RECORD -->
+<section id="record" class="dark">
+  <div class="wrap center reveal">
+    <p class="eyebrow" style="color:#2997ff">Track record</p>
+    <h2 class="h2">Tested on three seasons<br>it had never seen.</h2>
+    <p class="lede">Each model was replayed week by week through 2023–24, 2024–25 and 2025–26, seeing only the data that existed at the time. Then every forecast was scored against what really happened.</p>
+    <div class="giant grad" id="giant">0.67</div>
+    <p class="lede" style="margin-top:0">error relative to the CDC baseline (1.00). Lower is better.</p>
+    <div class="big-stats">
+      <div><b id="bs-1">16,522</b><span>forecasts scored</span></div>
+      <div><b id="bs-2">33%</b><span>less error than the CDC baseline</span></div>
+      <div><b id="bs-3">≈ CDC</b><span>level with the CDC's ensemble of every team</span></div>
+    </div>
+  </div>
+  <div class="wrap bento reveal">
+    <div class="card span-6">
+      <h3>Forecast error, every model</h3>
+      <p class="note">Weighted interval score relative to the CDC baseline. Shorter bar = less error.</p>
+      <div class="chart" id="score-bars"></div>
+    </div>
+    <div class="card span-3">
+      <h3>By weeks ahead</h3>
+      <p class="note">Trio is weakest on the current week and strongest three weeks out.</p>
+      <div class="chart" id="score-horizon"></div>
+      <div class="chart-legend"><span><i class="ln" style="border-color:#2997ff"></i>Trio</span><span><i class="ln" style="border-color:#9887ef"></i>CDC ensemble</span><span><i class="ln" style="border-color:#636366"></i>CDC baseline</span></div>
+    </div>
+    <div class="card span-3">
+      <h3>Honest uncertainty?</h3>
+      <p class="note">How often the truth landed inside each range. Dashed lines are the target.</p>
+      <div class="chart" id="score-coverage"></div>
+    </div>
+    <div class="card span-6">
+      <h3>Season by season</h3>
+      <p class="note">Relative error in each replayed season.</p>
+      <div class="chart" id="score-season"></div>
+      <div class="chart-legend"><span><i class="sw" style="background:#2997ff"></i>Trio</span><span><i class="sw" style="background:#9887ef"></i>CDC ensemble</span><span><i class="sw" style="background:#636366"></i>CDC baseline</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- REPLAY -->
+<section id="replay">
+  <div class="wrap center reveal">
+    <p class="eyebrow">Replay</p>
+    <h2 class="h2">What it would have said.</h2>
+    <p class="lede">Go back to any past season and see the forecast Trio would have made, weeks before the numbers came in.</p>
+    <div class="controls">
+      <select id="rp-loc" aria-label="Replay location"></select>
+      <div class="seg" id="rp-season">
+        <button data-s="2023-24">2023–24</button>
+        <button data-s="2024-25">2024–25</button>
+        <button data-s="2025-26" class="on">2025–26</button>
+      </div>
+      <div class="seg" id="rp-h">
+        <button data-h="0">Same week</button>
+        <button data-h="1" class="on">1 week ahead</button>
+        <button data-h="2">2 weeks</button>
+        <button data-h="3">3 weeks</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap reveal" style="margin-top:30px">
+    <div class="card">
+      <div class="chart" id="replay-chart"></div>
+      <div class="chart-legend">
+        <span><i class="ln" style="border-color:var(--ink)"></i>What was reported</span>
+        <span><i class="ln" style="border-color:var(--blue)"></i>Trio median, made ahead of time</span>
+        <span><i class="sw" style="background:rgba(0,113,227,.14)"></i>Trio 95% range</span>
+        <span><i class="ln" style="border-color:var(--cdc);border-top-style:dashed"></i>CDC ensemble median</span>
+      </div>
+      <p class="note" id="rp-note" style="margin:12px 0 0"></p>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE RECORD -->
+<section id="live" style="background:#fff">
+  <div class="wrap center reveal">
+    <p class="eyebrow">Live record</p>
+    <h2 class="h2">Now the real test.</h2>
+    <p class="lede">A replay can flatter a model. So every Wednesday Trio is submitted to the CDC before the answer is known. As new data arrives, this section scores it — automatically, in your browser.</p>
+  </div>
+  <div class="wrap live-grid reveal" id="live-grid"></div>
+  <div class="wrap reveal" style="margin-top:18px">
+    <div class="card">
+      <h3>Submissions to CDC FluSight</h3>
+      <table class="subs"><thead><tr><th>Forecast for week ending</th><th>Locations</th><th>Weeks scored so far</th><th>Status</th></tr></thead><tbody id="subs-body"></tbody></table>
+      <p class="note" id="live-note" style="margin-top:14px;font-size:13px"></p>
+    </div>
+  </div>
+</section>
+
+<!-- METHOD -->
+<section id="method">
+  <div class="wrap center reveal">
+    <p class="eyebrow">How it works</p>
+    <h2 class="h2">From hospital beds<br>to a forecast, every week.</h2>
+  </div>
+  <div class="wrap pipeline reveal">
+    <div class="card step">
+      <svg viewBox="0 0 44 44"><rect x="4" y="8" width="36" height="28" rx="6" fill="#e8f2fd"/><path d="M10 28l7-7 5 4 12-12" stroke="#0071e3" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="num">Wednesday, midday</div><h3>New data</h3>
+      <p>The CDC posts last week's confirmed flu hospital admissions from every US hospital (NHSN).</p>
+    </div>
+    <div class="card step">
+      <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="#efeafc"/><path d="M12 26c4-10 8-10 10 0s6 10 10 0" stroke="#6a4ce2" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <div class="num">Transform</div><h3>Put states on one scale</h3>
+      <p>Counts become rates per 100,000 and are taken to the fourth root, so Wyoming and California are equally readable.</p>
+    </div>
+    <div class="card step">
+      <svg viewBox="0 0 44 44"><circle cx="12" cy="14" r="6" fill="#257de0"/><circle cx="32" cy="14" r="6" fill="#f47230"/><circle cx="22" cy="31" r="6" fill="#00a884"/></svg>
+      <div class="num">Three models</div><h3>Forecast four weeks</h3>
+      <p>Bayesian, gradient boosting and neural network each produce 23 quantiles — a full range, not one number.</p>
+    </div>
+    <div class="card step">
+      <svg viewBox="0 0 44 44"><rect x="6" y="6" width="32" height="32" rx="9" fill="#e3f8e9"/><path d="M14 22l6 6 11-12" stroke="#1a7f37" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="num">By 11 PM Eastern</div><h3>Average and submit</h3>
+      <p>The three are averaged quantile by quantile, checked, and sent to the CDC hub as a pull request.</p>
+    </div>
+  </div>
+  <div class="wrap reveal" style="margin-top:80px">
+    <div class="center"><h2 class="h2" style="font-size:clamp(28px,3.6vw,40px)">What it can't do yet.</h2>
+    <p class="lede">Good forecasting means saying where you're weak.</p></div>
+    <div class="limits">
+      <div class="card limit"><h3>It doesn't see peaks coming</h3><p>None of the models anticipates a sharp turn, like the late-December 2025 surge. Emergency-department visits, which rise before admissions, are the next signal to add.</p></div>
+      <div class="card limit"><h3>Its ranges are a little too narrow</h3><p>The 95% range caught the truth 88% of the time and the 50% range 44%. A calibration step learned from past errors would widen them.</p></div>
+      <div class="card limit"><h3>The current week is its weakest</h3><p>The newest week of data is under-reported when first posted. The CDC ensemble is about 9% better here; correcting for late reports is the clearest gain.</p></div>
+      <div class="card limit"><h3>A replay is not a live record</h3><p>The models were built with the whole history visible. The weekly submissions to the CDC, scored above, are the real test.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p><b style="color:var(--ink)">Trio</b> is team <b>SahilLab</b>, model <b>Trio</b> in the CDC FluSight forecasting challenge, 2026–27 season. A Sahil Lab project by Sahil, Johns Hopkins University. Code: <a href="https://github.com/sahiljangra12/flu-forecast">github.com/sahiljangra12/flu-forecast</a>.</p>
+    <div>Data: confirmed influenza hospital admissions from the NHSN Hospital Respiratory Dataset via the <a href="https://github.com/cdcepi/FluSight-forecast-hub">CDC FluSight forecast hub</a>. CDC FluSight-ensemble and FluSight-baseline forecasts are published by the CDC FluSight team under CC-BY-4.0 and are shown only as benchmarks. These are experimental research forecasts, not official CDC forecasts or medical advice.
+    <br><span id="build-info"></span></div>
+  </div>
+</footer>
+
+<script src="d3.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

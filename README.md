@@ -4,6 +4,9 @@ Weekly forecasts of confirmed influenza hospital admissions for the 50 US states
 and the US as a whole, one to four weeks ahead, in the format used by the CDC's
 [FluSight](https://github.com/cdcepi/FluSight-forecast-hub) forecasting challenge.
 
+**Live site: https://sahiljangra12.github.io/flu-forecast/** (current forecast for every state,
+model comparison, track record, season replays and a live score of each week's submission).
+
 Three different kinds of model make the forecast, and their average is the final answer:
 
 | Model | Technique | File |
@@ -188,6 +191,13 @@ This project enters as team `SahilLab`, model `Trio`:
 
 A model needs to submit at least 75% of the season's hospital admission targets to be included
 in the CDC's end-of-season evaluation.
+
+## Website
+
+`docs/` is the project website, served by GitHub Pages from the `main` branch. `scripts/build_site.py`
+writes its data to `docs/data/` from `data/` and `results/`. In the browser the site also reads the
+newest CDC admissions data, the SahilLab-Trio submissions and the CDC ensemble straight from the
+FluSight hub, so new data is shown and submissions are scored as soon as the CDC posts them.
 
 ## Data
 
