@@ -7,21 +7,24 @@ weeks. The weeks-ahead number is itself an input, so one model covers all four h
 """
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pandas as pd
 
 from .common import N_STEPS, QUANTILES
 from .data import FluData
-from .features import STATIC_NAMES, N_LAGS, N_US_LAGS, Samples, build_samples
+from .features import ED_NAMES, STATIC_NAMES, N_LAGS, N_US_LAGS, Samples, build_samples
 
 FEATURES = ([f"change_lag{j}" for j in range(N_LAGS)] + [f"us_change_lag{j}" for j in range(N_US_LAGS)]
-            + STATIC_NAMES + ["mean_change_4wk", "weeks_ahead"])
+            + STATIC_NAMES + ["mean_change_4wk"] + ED_NAMES + ["weeks_ahead"])
 
 
 def _base(s: Samples) -> np.ndarray:
-    with np.errstate(invalid="ignore"):
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
         mean4 = np.nanmean(np.where(np.isfinite(s.diffs[:, :4]), s.diffs[:, :4], np.nan), axis=1, keepdims=True)
-    return np.hstack([s.diffs, s.us_diffs, s.static, mean4])
+    return np.hstack([s.diffs, s.us_diffs, s.static, mean4, s.ed])
 
 
 class GBMModel:
@@ -34,9 +37,9 @@ class GBMModel:
         self.models = []
         self.diagnostics = {}
 
-    def fit(self, y: pd.DataFrame) -> None:
+    def fit(self, y: pd.DataFrame, ed: pd.DataFrame | None = None) -> None:
         import lightgbm as lgb
-        s = build_samples(y, self.data.pop, self.data.us_index)
+        s = build_samples(y, self.data.pop, self.data.us_index, ed)
         base = _base(s)
         X, t = [], []
         for k in range(N_STEPS):
@@ -48,9 +51,9 @@ class GBMModel:
                        for q in QUANTILES]
         self.diagnostics = {"train_rows": int(len(t))}
 
-    def forecast(self, y: pd.DataFrame) -> np.ndarray:
+    def forecast(self, y: pd.DataFrame, ed: pd.DataFrame | None = None) -> np.ndarray:
         """Quantile forecasts [location, step, quantile] on the count scale."""
-        s = build_samples(y, self.data.pop, self.data.us_index)
+        s = build_samples(y, self.data.pop, self.data.us_index, ed)
         s = s.subset(s.t_index == len(y) - 1)
         base = _base(s)
         S = y.shape[1]

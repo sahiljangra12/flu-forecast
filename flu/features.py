@@ -15,6 +15,8 @@ from .data import season_id, season_week
 
 N_LAGS = 8       # weekly changes of the location's own series
 N_US_LAGS = 3    # weekly changes of the national series
+N_ED_LAGS = 3    # weekly changes of the location's ED-visit share
+ED_NAMES = ([f"ed_change_lag{j}" for j in range(N_ED_LAGS)] + ["us_ed_change_lag0", "us_ed_change_lag1", "ed_level"])
 
 
 @dataclass
@@ -23,6 +25,7 @@ class Samples:
     us_diffs: np.ndarray   # [n, N_US_LAGS]
     static: np.ndarray     # [n, 6] level, US level, sin, cos, log-population (centred), gap to season peak
     target: np.ndarray     # [n, N_STEPS] change from the current level; NaN if not yet observed
+    ed: np.ndarray         # [n, 6] ED-visit share: own changes (3), national changes (2), level; NaN if unknown
     t_index: np.ndarray    # [n] row of the week in the input table
     loc_index: np.ndarray  # [n] column of the location
 
@@ -36,10 +39,17 @@ class Samples:
 STATIC_NAMES = ["level", "us_level", "week_sin", "week_cos", "log_pop", "gap_to_season_peak"]
 
 
-def build_samples(y: pd.DataFrame, pop: pd.Series, us_index: int) -> Samples:
-    """Build one sample for every (week, location) whose current level is observed."""
+def build_samples(y: pd.DataFrame, pop: pd.Series, us_index: int, ed: pd.DataFrame | None = None) -> Samples:
+    """Build one sample for every (week, location) whose current level is observed.
+
+    `ed` is the ED-visit share on the model scale with the same weeks and locations as `y`
+    (missing values allowed); without it the ED inputs are all missing.
+    """
     Y = y.to_numpy(float)
     T, S = Y.shape
+    E = np.full_like(Y, np.nan) if ed is None else ed.reindex(index=y.index, columns=y.columns).to_numpy(float)
+    DE = np.full_like(E, np.nan)
+    DE[1:] = E[1:] - E[:-1]
     D = np.full_like(Y, np.nan)
     D[1:] = Y[1:] - Y[:-1]
 
@@ -75,5 +85,9 @@ def build_samples(y: pd.DataFrame, pop: pd.Series, us_index: int) -> Samples:
     for k in range(1, N_STEPS + 1):
         target[: T - k, :, k - 1] = Y[k:] - Y[: T - k]
 
+    ed_feats = np.stack([lagged(DE, j) for j in range(N_ED_LAGS)]
+                        + [np.broadcast_to(lagged(DE[:, [us_index]], j), (T, S)) for j in range(2)]
+                        + [E], axis=-1)
+
     ti, si = np.where(np.isfinite(Y))
-    return Samples(diffs[ti, si], us[ti, si], static[ti, si], target[ti, si], ti, si)
+    return Samples(diffs[ti, si], us[ti, si], static[ti, si], target[ti, si], ed_feats[ti, si], ti, si)

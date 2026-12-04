@@ -12,9 +12,9 @@ const MODEL_INFO = {
   bayes: { name: "Bayesian", color: "#257de0", tech: "Hierarchical time series · NumPyro NUTS",
     text: "Every state's weekly change depends on its own momentum, the national trend and a shared seasonal pattern. Small, noisy states borrow strength from the rest, and thousands of posterior draws carry the uncertainty forward." },
   gbm: { name: "Gradient boosting", color: "#f47230", tech: "LightGBM · 23 quantile models",
-    text: "Hundreds of decision trees learn from the last eight weeks of changes, the national trend, time of year and how far a state sits below its peak. One model per quantile gives the full range." },
+    text: "Hundreds of decision trees learn from the last eight weeks of changes, the national trend, emergency-department visits, time of year and how far a state sits below its peak. One model per quantile gives the full range." },
   nn: { name: "Neural network", color: "#00a884", tech: "GRU recurrent network · JAX",
-    text: "A recurrent network reads the last eight weeks in order, like a sentence. Its output is a median plus positive steps outward, so the quantiles can never cross. Five networks are averaged." },
+    text: "A recurrent network reads the last eight weeks in order, like a sentence, alongside the latest change in emergency-department visits. Its quantiles are built so they can never cross. Five networks are averaged." },
 };
 const TILE = { AK:[0,0],ME:[11,0],VT:[10,1],NH:[11,1],WA:[1,2],ID:[2,2],MT:[3,2],ND:[4,2],MN:[5,2],IL:[6,2],WI:[7,2],MI:[8,2],NY:[9,2],RI:[10,2],MA:[11,2],
   OR:[1,3],NV:[2,3],WY:[3,3],SD:[4,3],IA:[5,3],IN:[6,3],OH:[7,3],PA:[8,3],NJ:[9,3],CT:[10,3],CA:[1,4],UT:[2,4],CO:[3,4],NE:[4,4],MO:[5,4],KY:[6,4],WV:[7,4],VA:[8,4],MD:[9,4],DE:[10,4],
@@ -333,10 +333,10 @@ async function renderModelsChart(animate = true) {
       const h = d3.leastIndex([0, 1, 2, 3], h => Math.abs(fD(h) - t));
       if (Math.abs(fD(h) - t) > 4 * 864e5) { const o = hist.reduce((a, b) => Math.abs(b.date - t) < Math.abs(a.date - t) ? b : a); tip.show(`<b>${fmtLong(o.date)}</b>` + row("#1d1d1f", "Reported", fmtN(o.value)), px * el.clientWidth / W, y(o.value) * el.clientWidth / W); return; }
       let html = `<b>Week ending ${fmtLong(fD(h))}</b>`;
-      keys.forEach(k => html += row(k === "ensemble" ? "#1d1d1f" : MODEL_INFO[k].color, k === "ensemble" ? "Trio (average)" : MODEL_INFO[k].name, fmtN(F[k][h][MED])));
+      keys.forEach(k => html += row(k === "ensemble" ? "#1d1d1f" : MODEL_INFO[k].color, k === "ensemble" ? "Trio (blend)" : MODEL_INFO[k].name, fmtN(F[k][h][MED])));
       tip.show(html, px * el.clientWidth / W, 40);
     }).on("pointerleave", () => tip.hide());
-  leg.innerHTML = keys.map(k => `<span><i class="ln" style="border-color:${k === "ensemble" ? "#1d1d1f" : MODEL_INFO[k].color};${k === "ensemble" ? "border-top-style:dashed" : ""}"></i>${k === "ensemble" ? "Trio average" : MODEL_INFO[k].name}</span>`).join("") + `<span><i class="sw" style="background:rgba(0,113,227,.18)"></i>Trio 50% range</span><span>Forecast of ${fmtShort(refD)}</span>`;
+  leg.innerHTML = keys.map(k => `<span><i class="ln" style="border-color:${k === "ensemble" ? "#1d1d1f" : MODEL_INFO[k].color};${k === "ensemble" ? "border-top-style:dashed" : ""}"></i>${k === "ensemble" ? "Trio blend" : MODEL_INFO[k].name}</span>`).join("") + `<span><i class="sw" style="background:rgba(0,113,227,.18)"></i>Trio 50% range</span><span>Forecast of ${fmtShort(refD)}</span>`;
 }
 
 /* ---------------------------------------------------------------- scores (dark section) */
@@ -347,6 +347,12 @@ function renderScores() {
   document.getElementById("giant").textContent = o.ensemble.rel_wis.toFixed(2);
   document.getElementById("bs-1").textContent = fmtN(o.ensemble.n);
   document.getElementById("bs-2").textContent = Math.round((1 - o.ensemble.rel_wis) * 100) + "%";
+  const vsCdc = 1 - o.ensemble.rel_wis / o["FluSight-ensemble"].rel_wis;
+  document.getElementById("bs-3").textContent = Math.abs(vsCdc) < 0.02 ? "≈ CDC" : Math.round(Math.abs(vsCdc) * 100) + "%";
+  document.getElementById("bs-3-label").textContent = Math.abs(vsCdc) < 0.02 ? "level with the CDC's ensemble of every team"
+    : `${vsCdc > 0 ? "less" : "more"} error than the CDC's ensemble of every team, in this replay`;
+  const lc = document.getElementById("limit-cov");
+  if (lc) lc.textContent = `After calibration the 95% range caught the truth ${Math.round(o.ensemble.cov95 * 100)}% of the time and the 50% range ${Math.round(o.ensemble.cov50 * 100)}%, against targets of 95% and 50%.`;
   // bars
   const bars = document.getElementById("score-bars");
   whenVisible(bars, () => {

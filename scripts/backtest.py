@@ -41,11 +41,19 @@ def make_model(name: str, data: FluData, **kw):
     else:
         raise SystemExit(f"unknown model {name}")
 
+    takes_ed = name in ("gbm", "nn")
+
     class _Wrap:
+        use_ed = True
         @property
         def diagnostics(self): return getattr(m, "diagnostics", {})
-        def fit(self, counts): m.fit(data.to_model_scale(counts))
-        def forecast(self, counts): return m.forecast(data.to_model_scale(counts))
+        def _args(self, counts):
+            y = data.to_model_scale(counts)
+            if not takes_ed:
+                return (y,)
+            return (y, data.ed_as_of(y.index[-1], y.index) if self.use_ed else None)
+        def fit(self, counts): m.fit(*self._args(counts))
+        def forecast(self, counts): return m.forecast(*self._args(counts))
     return _Wrap()
 
 
@@ -76,11 +84,16 @@ def main() -> None:
     ap.add_argument("--end", default="2026-05-30")
     ap.add_argument("--tag", default="", help="suffix for the output name, e.g. to keep a variant apart")
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="override model settings")
+    ap.add_argument("--no-ed", action="store_true", help="leave the ED-visit inputs out of the gbm and nn models")
+    ap.add_argument("--no-nowcast", action="store_true",
+                    help="feed the models the data exactly as first published (no late-reporting correction)")
     args = ap.parse_args()
 
     data = FluData()
     kw = {k: (float(v) if "." in v or "e" in v else int(v)) for k, v in (kv.split("=") for kv in args.set)}
     model = make_model(args.model, data, **kw)
+    if args.no_ed:
+        model.use_ed = False
     dates = reference_dates(args.start, args.end)
     seasons = season_id(dates)
     name = args.model + args.tag
@@ -90,6 +103,8 @@ def main() -> None:
     frames, since_fit, prev_season = [], None, None
     for ref, seas in zip(dates, seasons):
         counts, exact = data.as_of(ref)
+        if not args.no_nowcast:
+            counts = data.nowcast(counts)
         t0 = time.time()
         refit = since_fit is None or seas != prev_season or since_fit >= args.refit_every
         if refit:

@@ -25,6 +25,7 @@ OUT = ROOT / "docs" / "data"
 SITE_Q = [0.025, 0.1, 0.25, 0.5, 0.75, 0.9, 0.975]
 MODEL_NAMES = {
     "ensemble": "Trio ensemble",
+    "average": "Plain average of the three",
     "bayes": "Bayesian",
     "gbm": "Gradient boosting",
     "nn": "Neural network",
@@ -66,16 +67,11 @@ def main() -> None:
         submissions[ref] = d
     latest_ref = max(submissions) if submissions else None
 
-    # ---- back-test forecasts (ensemble = equal average of the three models) ----------
-    parts = []
-    for m in ("bayes", "gbm", "nn"):
-        p = pd.read_parquet(RESULTS / f"forecasts_{m}.parquet")
-        p["quantile"] = p["quantile"].round(3)
-        parts.append(p[p["quantile"].isin(SITE_Q)])
-    bt = pd.concat(parts)
-    bt = (bt.groupby(["reference_date", "location", "horizon", "quantile"])["value"]
-            .agg(["mean", "count"]).reset_index())
-    bt = bt[bt["count"] == 3].rename(columns={"mean": "value"})
+    # ---- back-test forecasts: the calibrated blend, each season calibrated on earlier seasons
+    # only (written by scripts/evaluate.py)
+    bt = pd.read_parquet(RESULTS / "forecasts_ensemble.parquet")
+    bt["quantile"] = bt["quantile"].round(3)
+    bt = bt[bt["quantile"].isin(SITE_Q)]
     scores = pd.read_parquet(RESULTS / "scores.parquet")
     scored_dates = set(scores.loc[scores["model"] == "ensemble", "reference_date"]
                        .dt.strftime("%Y-%m-%d"))

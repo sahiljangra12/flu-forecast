@@ -24,3 +24,5 @@ GAP_END = pd.Timestamp("2024-11-02")
 # Models work on the fourth root of the weekly rate per 100k (variance-stabilising).
 POWER = 0.25
 COUNT_OFFSET = 0.5
+# Flu's share of emergency-department visits (in percent) gets the same fourth-root transform.
+ED_OFFSET = 0.05

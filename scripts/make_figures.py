@@ -24,18 +24,17 @@ def main() -> None:
     fig = RESULTS / "figures"
     fig.mkdir(exist_ok=True)
     overall = pd.read_csv(RESULTS / "summary_overall.csv")
-    overall = overall[overall["model"] != "baseline"]
+    overall = overall[~overall["model"].isin(["baseline", "average"])]
     n_dates = pd.read_parquet(RESULTS / "scores.parquet", columns=["reference_date"])["reference_date"].nunique()
     plot_scores(overall, fig / "scores_overall.png", f"Forecast error over three flu seasons ({n_dates} forecast dates)")
     by = pd.read_csv(RESULTS / "summary_by_season.csv")
-    for season, g in by[by["model"] != "baseline"].groupby("season"):
+    for season, g in by[~by["model"].isin(["baseline", "average"])].groupby("season"):
         plot_scores(g, fig / f"scores_{season}.png", f"Season {season}")
 
     data = FluData()
-    parts = pd.concat([pd.read_parquet(RESULTS / f"forecasts_{m}.parquet") for m in ("bayes", "gbm", "nn")])
+    blend = pd.read_parquet(RESULTS / "forecasts_ensemble.parquet")   # calibrated, out of sample by season
     for date in EXAMPLE_DATES:
-        ens = parts[parts["reference_date"] == date]
-        ens = ens.groupby(["reference_date", "location", "horizon", "quantile"], as_index=False)["value"].mean()
+        ens = blend[blend["reference_date"] == date].drop(columns="model")
         history, _ = data.as_of(date)
         plot_fan(history, ens, SHOW, data.names, fig / f"example_forecast_{date}.png",
                  f"Ensemble forecast made for {date}, with what happened next", later=data.final)

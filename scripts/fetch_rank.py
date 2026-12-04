@@ -22,6 +22,7 @@ import html
 import json
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -47,18 +48,37 @@ def report_date(name: str) -> dt.date | None:
         return None
 
 
+def _open(url: str, timeout: int, method: str = "GET"):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "flu-forecast"}, method=method),
+                                  timeout=timeout)
+
+
+def newest_name() -> str:
+    """File name of the newest hospital-admissions WIS report in the hub."""
+    try:  # the folder listing, when the GitHub API is reachable
+        with _open(API, 60) as r:
+            names = [f["name"] for f in json.load(r)
+                     if f["name"].startswith(PREFIX) and f["name"].endswith(".html") and report_date(f["name"])]
+        if names:
+            return max(names, key=report_date)
+    except OSError:
+        pass
+    # otherwise try the file name for each of the last few weeks of dates, newest first
+    today = dt.date.today()
+    for back in range(0, 29):
+        name = f"{PREFIX}{(today - dt.timedelta(days=back)).strftime('%d %B %Y')}.html"
+        try:
+            with _open(RAW + urllib.parse.quote(name), 30, method="HEAD"):
+                return name
+        except urllib.error.HTTPError:
+            continue
+    sys.exit("No hospital-admissions WIS report from the last four weeks found in the hub's reports/ folder.")
+
+
 def download_latest() -> tuple[str, str]:
     """Newest hospital-admissions WIS report in the hub: (file name, html)."""
-    req = urllib.request.Request(API, headers={"User-Agent": "flu-forecast"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        listing = json.load(r)
-    names = [f["name"] for f in listing
-             if f["name"].startswith(PREFIX) and f["name"].endswith(".html") and report_date(f["name"])]
-    if not names:
-        sys.exit("No hospital-admissions WIS report found in the hub's reports/ folder.")
-    name = max(names, key=report_date)
-    req = urllib.request.Request(RAW + urllib.parse.quote(name), headers={"User-Agent": "flu-forecast"})
-    with urllib.request.urlopen(req, timeout=300) as r:
+    name = newest_name()
+    with _open(RAW + urllib.parse.quote(name), 300) as r:
         return name, r.read().decode("utf-8", errors="replace")
 
 

@@ -18,15 +18,18 @@ from .features import N_LAGS, Samples, build_samples
 
 SCALE = 5.0      # changes on the model scale are small; scale them up for the network
 N_PAD = 20000    # training arrays are padded to this size so the training loop compiles only once
-N_STATIC = 9
+N_STATIC = 16   # 6 static + 3 national changes + 6 ED inputs + 1 flag for missing ED data
 MID = len(QUANTILES) // 2
 
 
 def _inputs(s: Samples):
     seq = np.stack([np.nan_to_num(s.diffs) * SCALE, np.isnan(s.diffs).astype(float)], axis=-1)[:, ::-1]
     st = s.static
+    ed = s.ed
     static = np.column_stack([st[:, 0] - 1.0, st[:, 1] - 1.0, st[:, 2], st[:, 3], st[:, 4],
-                              np.nan_to_num(st[:, 5]), np.nan_to_num(s.us_diffs) * SCALE])
+                              np.nan_to_num(st[:, 5]), np.nan_to_num(s.us_diffs) * SCALE,
+                              np.nan_to_num(ed[:, :5]) * SCALE, np.nan_to_num(ed[:, 5] - 1.0),
+                              np.isnan(ed[:, 0]).astype(float)])
     return np.ascontiguousarray(seq, dtype=np.float32), static.astype(np.float32)
 
 
@@ -110,9 +113,9 @@ class NNModel:
         self.params = []
         self.diagnostics = {}
 
-    def fit(self, y: pd.DataFrame) -> None:
+    def fit(self, y: pd.DataFrame, ed: pd.DataFrame | None = None) -> None:
         import jax
-        s = build_samples(y, self.data.pop, self.data.us_index)
+        s = build_samples(y, self.data.pop, self.data.us_index, ed)
         s = s.subset(np.isfinite(s.target).any(axis=1))
         n = len(s)
         assert n <= N_PAD, "increase N_PAD"
@@ -129,9 +132,9 @@ class NNModel:
         self.seed += self.n_seeds
         self.diagnostics = {"train_rows": int(n), "train_loss": round(float(np.mean(losses)), 4)}
 
-    def forecast(self, y: pd.DataFrame) -> np.ndarray:
+    def forecast(self, y: pd.DataFrame, ed: pd.DataFrame | None = None) -> np.ndarray:
         """Quantile forecasts [location, step, quantile] on the count scale."""
-        s = build_samples(y, self.data.pop, self.data.us_index)
+        s = build_samples(y, self.data.pop, self.data.us_index, ed)
         s = s.subset(s.t_index == len(y) - 1)
         seq, static = _inputs(s)
         pred = np.mean([np.asarray(self._forward(p, seq, static)) for p in self.params], axis=0) / SCALE
