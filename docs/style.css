@@ -171,6 +171,44 @@ table.subs td { padding: 10px 6px; border-bottom: 1px solid var(--grid); font-va
 .badge.wait { background: #f2f2f7; color: var(--ink-2); }
 .badge.ok { background: #e3f8e9; color: #1a7f37; }
 
+/* ---------- CDC ranking (docs/data/cdc_rank.json, written by scripts/fetch_rank.py) ---------- */
+.rank-pill { margin: 26px 0 0; transition: box-shadow .2s, transform .2s; }
+.rank-pill:hover { text-decoration: none; box-shadow: 0 6px 18px rgba(0,0,0,.08); transform: translateY(-1px); }
+.rank-pill b { font-weight: 700; }
+.rank-pill .sep, .rank-pill .chev { color: var(--ink-3); }
+#rank-wrap { margin-top: 40px; }
+#rank-wrap:not([hidden]) + .live-grid { margin-top: 18px; }
+.rank-top { display: grid; grid-template-columns: auto 1fr; gap: 26px 48px; align-items: end; }
+.rank-k { display: block; font-size: 14px; color: var(--ink-2); font-weight: 500; }
+.rank-v { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 10px; white-space: nowrap; }
+.rank-v b { font-size: clamp(68px, 9vw, 100px); font-weight: 700; letter-spacing: -0.05em; line-height: .95; }
+.rank-v span { font-size: 19px; color: var(--ink-2); font-weight: 500; }
+.badge.down { background: #fdecea; color: #b42318; }
+.rank-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.rank-kpis > div { background: var(--bg); border-radius: 18px; padding: 16px 18px; min-width: 0; }
+.rank-kpis span { display: block; font-size: 13px; color: var(--ink-2); }
+.rank-kpis b { display: block; font-size: 30px; letter-spacing: -0.03em; margin: 2px 0; }
+.rank-strip { margin: 58px 0 18px; }
+.rank-axis { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.rank-track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--grid); }
+.rank-mark { position: absolute; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+.rank-mark.trio { width: 16px; height: 16px; background: var(--blue); box-shadow: 0 0 0 2px var(--surface), 0 0 0 7px rgba(0,113,227,.16); z-index: 2; }
+.rank-mark.ens { width: 12px; height: 12px; background: var(--surface); border: 2px solid var(--ink); }
+.rank-mark.base { width: 10px; height: 10px; background: #8e8e93; }
+.rank-flag { position: absolute; bottom: 20px; transform: translateX(-50%); font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.rank-flag.l { transform: translateX(-12px); }
+.rank-flag.r { transform: translateX(calc(-100% + 12px)); }
+.rank-legend { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 18px; font-size: 13px; color: var(--ink-2); }
+.rank-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.rank-legend i { display: inline-block; border-radius: 50%; flex: none; }
+.rank-legend i.trio { width: 10px; height: 10px; background: var(--blue); }
+.rank-legend i.ens { width: 10px; height: 10px; border: 2px solid var(--ink); }
+.rank-legend i.base { width: 8px; height: 8px; background: #8e8e93; }
+.rank-legend b { color: var(--ink); font-weight: 600; }
+.rank-card p.note { margin: 0; font-size: 13px; }
+@media (max-width: 900px) { .rank-top { grid-template-columns: 1fr; align-items: start; } }
+@media (max-width: 600px) { .rank-kpis { grid-template-columns: 1fr; } .rank-pill { font-size: 13px; } }
+
 /* ---------- footer ---------- */
 footer { background: #f5f5f7; padding: 40px 22px 60px; font-size: 12px; color: var(--ink-2); line-height: 1.6; }
 footer .wrap > div { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 18px; }

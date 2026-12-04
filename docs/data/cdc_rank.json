@@ -1,0 +1,65 @@
+{
+ "model": "SahilLab-Trio",
+ "report_date": "2026-12-02",
+ "report_file": "Flu_Hospitalizations_Forecasts_WIS_02 December 2026.html",
+ "reports_url": "https://github.com/cdcepi/FluSight-forecast-hub/tree/main/reports",
+ "checked": "2026-12-04",
+ "season": {
+  "label": "Season (EW40 - EW47)",
+  "rank": 42,
+  "models": 93,
+  "rel_wis": 0.61,
+  "log_rel_wis": 0.48,
+  "cov50": 55.77,
+  "cov95": 96.15,
+  "ensemble": {
+   "rank": 13,
+   "rel_wis": 0.5
+  },
+  "baseline": {
+   "rank": 90,
+   "rel_wis": 1.0
+  },
+  "best": {
+   "model": "UMass-axial_r2",
+   "rel_wis": 0.47
+  },
+  "beat_baseline": 86,
+  "better": 40,
+  "tied": 1,
+  "epiweeks": [
+   40,
+   47
+  ],
+  "weeks_scored": 1,
+  "weeks_total": 8
+ },
+ "windows": [
+  {
+   "label": "Last 2 Forecasts (EW46 - EW47)",
+   "rank": 41,
+   "models": 89,
+   "rel_wis": 0.66
+  },
+  {
+   "label": "Last 4 Forecasts (EW44 - EW47)",
+   "rank": 43,
+   "models": 92,
+   "rel_wis": 0.61
+  },
+  {
+   "label": "Last 8 Forecasts (EW40 - EW47)",
+   "rank": 42,
+   "models": 93,
+   "rel_wis": 0.61
+  }
+ ],
+ "history": [
+  {
+   "report_date": "2026-12-02",
+   "rank": 42,
+   "models": 93,
+   "rel_wis": 0.61
+  }
+ ]
+}

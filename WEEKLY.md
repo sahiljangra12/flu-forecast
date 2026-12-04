@@ -21,3 +21,12 @@ data around midday Eastern; forecasts are due by 11 PM Eastern and late ones are
 
 To stay in the CDC's end-of-season evaluation a model must submit at least 75% of the season's
 weeks. The first seven weeks of 2026-27 were missed, so at most one more can be.
+
+## Friday: CDC ranking
+
+Every Friday afternoon (Eastern) the CDC FluSight team updates the hub's `reports/` folder with
+its weekly evaluation. `python scripts/fetch_rank.py` downloads the newest
+`Flu_Hospitalizations_Forecasts_WIS_*.html`, takes Trio's row from the season table and writes
+`docs/data/cdc_rank.json`. Commit that file and the site's Live record section shows the new rank.
+The rank is Trio's position in the CDC's season table, which is ordered by weighted interval
+score relative to the CDC baseline (lower is better).

@@ -37,6 +37,7 @@
   <div class="pill"><span class="live-dot"></span><span id="status-pill">Live on the CDC FluSight hub</span></div>
   <h1 class="headline">See flu coming.<br><span class="grad">Four weeks ahead.</span></h1>
   <p class="lede" style="margin:22px auto 0">Every Wednesday, three different kinds of model forecast flu hospital admissions for all 50 states, DC, Puerto Rico and the nation. Their average goes to the CDC.</p>
+  <a class="pill rank-pill" id="rank-pill" href="#live" hidden></a>
 
   <div class="hero-card reveal in" id="forecast">
     <div class="hero-card-head">
@@ -195,6 +196,20 @@
     <p class="eyebrow">Live record</p>
     <h2 class="h2">Now the real test.</h2>
     <p class="lede">A replay can flatter a model. So every Wednesday Trio is submitted to the CDC before the answer is known. As new data arrives, this section scores it — automatically, in your browser.</p>
+  </div>
+  <div class="wrap reveal" id="rank-wrap" hidden>
+    <div class="card rank-card">
+      <div class="rank-top">
+        <div class="rank-main">
+          <span class="rank-k">CDC FluSight season ranking</span>
+          <div class="rank-v"><b id="rank-n">—</b><span id="rank-of"></span></div>
+          <span id="rank-delta"></span>
+        </div>
+        <div class="rank-kpis" id="rank-kpis"></div>
+      </div>
+      <div class="rank-strip" id="rank-strip"></div>
+      <p class="note" id="rank-note"></p>
+    </div>
   </div>
   <div class="wrap live-grid reveal" id="live-grid"></div>
   <div class="wrap reveal" style="margin-top:18px">

@@ -502,6 +502,65 @@ function renderLive() {
     : `Could not reach the CDC hub from this browser just now; showing the data saved with the site.`;
 }
 
+/* ---------------------------------------------------------------- CDC ranking */
+const ordinal = n => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+/** Trio's place in the CDC's own season table (data/cdc_rank.json, refreshed weekly by scripts/fetch_rank.py). */
+async function renderRank() {
+  let R; try { R = await getJSON("data/cdc_rank.json"); } catch (e) { return; }
+  const s = R && R.season; if (!s || !s.rank || !s.models) return;
+  const when = fmtLong(parseDate(R.report_date));
+  const pill = document.getElementById("rank-pill");
+  pill.innerHTML = `CDC scoreboard <span class="sep">·</span> <b>${ordinal(s.rank)}</b> of ${s.models} models <span class="chev">›</span>`;
+  pill.hidden = false;
+
+  document.getElementById("rank-n").textContent = s.rank;
+  document.getElementById("rank-of").textContent = `of ${s.models} models`;
+  const hist = (R.history || []).filter(h => h.report_date < R.report_date);
+  const prev = hist[hist.length - 1];
+  const delta = document.getElementById("rank-delta");
+  if (!prev) delta.innerHTML = `<span class="badge wait">First week on the scoreboard</span>`;
+  else {
+    const d = prev.rank - s.rank, since = `since the ${fmtShort(parseDate(prev.report_date))} report`;
+    delta.innerHTML = d > 0 ? `<span class="badge ok">▲ Up ${d} place${d > 1 ? "s" : ""} ${since}</span>`
+      : d < 0 ? `<span class="badge down">▼ Down ${-d} place${d < -1 ? "s" : ""} ${since}</span>`
+      : `<span class="badge wait">Unchanged ${since}</span>`;
+  }
+
+  const f2 = d3.format(".2f"), kpis = [];
+  if (s.rel_wis != null) {
+    const p = Math.round(Math.abs(1 - s.rel_wis) * 100);
+    kpis.push(["Error vs the CDC baseline", f2(s.rel_wis), `${p}% ${s.rel_wis <= 1 ? "less" : "more"} error than the baseline (1.00)`]);
+  }
+  if (s.ensemble && s.ensemble.rel_wis != null)
+    kpis.push(["CDC ensemble of every team", f2(s.ensemble.rel_wis), s.best && s.best.rel_wis != null ? `best single entry: ${f2(s.best.rel_wis)}` : "same scale, lower is better"]);
+  if (s.weeks_scored && s.weeks_total)
+    kpis.push(["Season weeks counted", `${s.weeks_scored} of ${s.weeks_total}`, "a new week is added every Friday"]);
+  document.getElementById("rank-kpis").innerHTML = kpis.map(([k, v, n]) => `<div><span>${k}</span><b>${v}</b><span>${n}</span></div>`).join("");
+
+  // position strip: 1st on the left, last on the right
+  const pos = r => (s.models > 1 ? (r - 1) / (s.models - 1) * 100 : 50);
+  const marks = [["trio", "Trio", s.rank]];
+  if (s.ensemble) marks.push(["ens", "CDC ensemble", s.ensemble.rank]);
+  if (s.baseline) marks.push(["base", "CDC baseline", s.baseline.rank]);
+  const p = pos(s.rank), side = p < 10 ? " l" : p > 90 ? " r" : "";
+  const strip = document.getElementById("rank-strip");
+  strip.setAttribute("role", "img");
+  strip.setAttribute("aria-label", marks.map(([, n, r]) => `${n} is ${ordinal(r)}`).join(", ") + ` of ${s.models} models.`);
+  strip.innerHTML = `
+    <div class="rank-axis"><span>1st</span>
+      <div class="rank-track">
+        ${marks.slice().reverse().map(([c, n, r]) => `<span class="rank-mark ${c}" style="left:${pos(r).toFixed(2)}%" title="${n}: ${ordinal(r)} of ${s.models}"></span>`).join("")}
+        <span class="rank-flag${side}" style="left:${p.toFixed(2)}%">Trio · ${ordinal(s.rank)}</span>
+      </div><span>${ordinal(s.models)}</span></div>
+    <div class="rank-legend">${marks.map(([c, n, r]) => `<span><i class="${c}"></i>${n} <b>${ordinal(r)}</b></span>`).join("")}</div>`;
+
+  const weeks = s.epiweeks ? `, covering season weeks ${s.epiweeks[0]}–${s.epiweeks[1]}` : "";
+  const early = s.weeks_scored && s.weeks_total && s.weeks_scored < s.weeks_total
+    ? ` Trio has ${s.weeks_scored} of the season's ${s.weeks_total} weeks counted so far, so its position will move as more weeks are scored.` : "";
+  document.getElementById("rank-note").innerHTML = `From the CDC FluSight team's evaluation report of ${when}${weeks}. Every model is ordered by its forecast error (weighted interval score) relative to the CDC baseline; lower is better.${early} <a href="${R.reports_url}">CDC reports</a>`;
+  document.getElementById("rank-wrap").hidden = false;
+}
+
 /* ---------------------------------------------------------------- live fetch */
 async function fetchLive() {
   const jobs = [];
@@ -543,7 +602,7 @@ function renderAll(animate = false) {
   document.getElementById("build-info").textContent = `Site data built ${S.meta.built}; CDC data and new submissions are read live from the FluSight hub on each visit.`;
   await loadLoc("US");
   fillSelect("loc-select", S.sel); fillSelect("mc-select", S.mcSel); fillSelect("rp-loc", S.rpLoc);
-  renderHero(true); renderMap(); renderModelCards(); renderScores(); renderLive();
+  renderHero(true); renderMap(); renderModelCards(); renderScores(); renderLive(); renderRank();
   whenVisible(document.getElementById("state-panel"), () => selectState(S.sel, true));
   whenVisible(document.getElementById("models-chart"), () => renderModelsChart(true));
   whenVisible(document.getElementById("replay-chart"), () => renderReplay(true));
