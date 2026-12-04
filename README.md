@@ -19,7 +19,7 @@ Three different kinds of model make the forecast, and a weighted blend of them i
 
 This is version 2 (December 2026). Version 1, submitted for reference dates 2026-11-28 and
 2026-12-05, was the plain average of the three models on uncorrected data, without ED visits.
-Its code is the git tag `trio-v1` and its scores are kept in `results/v1/`.
+Its code is commit `cbffbdb` and its scores are kept in `results/v1/`.
 
 A forecast here is not one number. For every state and week it gives 23 quantiles (1% to 99%), so it
 says both what is most likely and how unsure the model is.
