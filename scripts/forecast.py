@@ -9,9 +9,9 @@ Wednesday. Outputs go to results/submissions/ unless --out-dir says otherwise (u
 trial run, so the record of what was submitted is not overwritten).
 
 Steps: correct the newest weeks for late reporting (flu/nowcast.py), fit the three models (the
-gradient boosting and neural network models also read the ED-visit series), then blend and
-calibrate them with the parameters in results/calibration.json (flu/calibrate.py, written by
-scripts/evaluate.py).
+gradient boosting and neural network models also read the ED-visit series), then blend them
+with the weights in results/calibration.json and set the width of the range from how past
+forecasts did (flu/calibrate.py).
 """
 import argparse
 import sys
@@ -23,7 +23,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from flu import calibrate  # noqa: E402
 from flu.common import HORIZONS, QUANTILES, RESULTS  # noqa: E402
-from flu.data import FluData  # noqa: E402
+from flu.data import FluData, season_id  # noqa: E402
 
 
 def main() -> None:
@@ -62,14 +62,21 @@ def main() -> None:
         print(name, "done", m.diagnostics)
     cal_path = RESULTS / "calibration.json"
     if cal_path.exists():
-        params = calibrate.load(cal_path)
-        print("blend (bayes/gbm/nn weights, spread):",
-              "; ".join(f"h{h} " + "/".join(f"{w:.2f}" for w in p["weights"]) + f" x{p['spread']:.2f}"
-                        for h, p in zip(HORIZONS, params)))
+        weights = calibrate.load(cal_path)
     else:
-        params = calibrate.equal_weights()
-        print("warning: results/calibration.json is missing, using the plain average of the three models")
-    parts["ensemble"] = calibrate.apply({k: parts[k] for k in calibrate.MODELS}, params)
+        weights = calibrate.equal_weights()
+        print("warning: results/calibration.json is missing, using equal weights for the three models")
+    # past forecasts of the three models and what is now known about their targets: the range
+    # width is set from how those ranges actually did (flu/calibrate.py)
+    hist, hist_dates = calibrate.history(RESULTS, data.locations, before=ref)
+    truth_hist = calibrate.truth_cube(adjusted, hist_dates, data.locations)
+    parts["ensemble"], spreads = calibrate.combine_now({k: parts[k] for k in calibrate.MODELS}, weights,
+                                                       hist, truth_hist, hist_dates, ref)
+    this_season = season_id(hist_dates) == season_id(pd.DatetimeIndex([ref]))[0] if len(hist_dates) else np.zeros(0, bool)
+    scored = int(np.isfinite(truth_hist[this_season]).any(axis=(1, 2)).sum())
+    print("blend (bayes/gbm/nn weights, range width):",
+          "; ".join(f"h{h} " + "/".join(f"{x:.2f}" for x in w) + f" x{s:.2f}" for h, w, s in zip(HORIZONS, weights, spreads)),
+          f"| width set from {scored} scored forecast dates this season and the same weeks of past seasons")
 
     rows = []
     for name, arr in parts.items():

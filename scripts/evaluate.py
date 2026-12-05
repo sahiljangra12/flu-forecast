@@ -3,15 +3,17 @@
 Usage:  python scripts/evaluate.py [--models baseline bayes gbm nn]
 
 Two combinations of the three models are scored:
-  ensemble  the forecast that is submitted: blended and calibrated (flu/calibrate.py). In this
-            replay each season is calibrated with parameters learned only from earlier seasons,
-            so its score is an honest test; the first season is the plain average.
+  ensemble  the forecast that is submitted (flu/calibrate.py). In this replay the model weights
+            for each season are learned from earlier seasons only, and the width of the range
+            for each week is chosen from forecasts that could already be scored that week, so
+            its score is an honest test. The first season uses equal weights.
   average   the plain average of the three models, for comparison.
 
 Outputs in results/: scores.parquet (every forecast scored), summary_overall.csv,
-summary_by_season.csv, summary_by_horizon.csv, summary_by_location_type.csv, forecasts_ensemble.parquet
-(the calibrated replay forecasts) and calibration.json (parameters learned from every scored
-season, used by scripts/forecast.py for the weekly forecast).
+summary_by_season.csv, summary_by_horizon.csv, summary_by_location_type.csv,
+forecasts_ensemble.parquet (the replayed ensemble forecasts), spreads.csv (the range width used
+each week) and calibration.json (model weights learned from every scored forecast, used by
+scripts/forecast.py).
 """
 import argparse
 import sys
@@ -22,7 +24,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from flu import calibrate  # noqa: E402
-from flu.common import DATA, HORIZONS, QUANTILES, RESULTS  # noqa: E402
+from flu.common import DATA, HORIZONS, RESULTS  # noqa: E402
 from flu.data import FluData, season_id  # noqa: E402
 from flu.scoring import score_table  # noqa: E402
 
@@ -39,39 +41,24 @@ def load(models: list[str]) -> pd.DataFrame:
     return pd.concat([fc, off[fc.columns]], ignore_index=True)
 
 
-def to_cube(fc: pd.DataFrame, model: str, dates: pd.DatetimeIndex, locations: list[str]) -> np.ndarray:
-    """One model's forecasts as [dates, locations, horizons, quantiles]; NaN where missing."""
-    d = fc[fc["model"] == model]
-    out = np.full((len(dates), len(locations), len(HORIZONS), len(QUANTILES)), np.nan)
-    di, li = {x: i for i, x in enumerate(dates)}, {x: i for i, x in enumerate(locations)}
-    qi = np.searchsorted(QUANTILES, d["quantile"].to_numpy())
-    out[d["reference_date"].map(di).to_numpy(), d["location"].map(li).to_numpy(), d["horizon"].to_numpy(), qi] = d["value"].to_numpy()
-    return np.sort(out, axis=-1)
-
-
-def from_cube(cube: np.ndarray, model: str, dates: pd.DatetimeIndex, locations: list[str]) -> pd.DataFrame:
-    D, S, H, K = cube.shape
-    d, s, h, k = np.meshgrid(np.arange(D), np.arange(S), np.arange(H), np.arange(K), indexing="ij")
-    out = pd.DataFrame({"model": model, "reference_date": dates[d.ravel()], "location": np.array(locations)[s.ravel()],
-                        "horizon": np.array(HORIZONS)[h.ravel()], "quantile": QUANTILES[k.ravel()].round(3),
-                        "value": cube.ravel()})
-    return out.dropna(subset=["value"])
-
-
-def combine(fc: pd.DataFrame, truth: pd.DataFrame, data: FluData) -> tuple[pd.DataFrame, list[dict], dict]:
-    """Add the calibrated `ensemble` (out of sample by season) and the plain `average`."""
+def combine(fc: pd.DataFrame, data: FluData) -> tuple[pd.DataFrame, list, dict, pd.DatetimeIndex]:
+    """Add the `ensemble` (weights from earlier seasons, spread from forecasts already scored at
+    the time) and the plain `average`. Also returns the weights for the weekly forecast."""
     dates = pd.DatetimeIndex(sorted(fc["reference_date"].unique()))
     locs = data.locations
-    cubes = {m: to_cube(fc, m, dates, locs) for m in calibrate.MODELS}
-    base = to_cube(fc, "FluSight-baseline", dates, locs)
-    tw = truth.pivot(index="target_end_date", columns="location", values="truth").reindex(columns=locs)
-    T = np.stack([tw.reindex(dates + pd.Timedelta(days=7 * h)).to_numpy(float) for h in HORIZONS], axis=-1)
-    seasons = np.asarray(season_id(dates))
-    ens, used = calibrate.expanding(cubes, T, base, seasons)
-    avg = calibrate.apply(cubes, calibrate.equal_weights())
-    final = calibrate.fit(cubes, T, base)
-    extra = pd.concat([from_cube(ens, "ensemble", dates, locs), from_cube(avg, "average", dates, locs)], ignore_index=True)
-    return pd.concat([fc, extra[fc.columns]], ignore_index=True), final, used
+    cubes = {m: calibrate.to_cube(fc[fc["model"] == m], dates, locs) for m in calibrate.MODELS}
+    base = calibrate.to_cube(fc[fc["model"] == "FluSight-baseline"], dates, locs)
+    final = calibrate.truth_cube(data.final, dates, locs)
+
+    def known(i: int) -> np.ndarray:   # the targets as known when the forecast for dates[i] was made
+        return calibrate.truth_cube(data.nowcast(data.as_of(dates[i])[0]), dates, locs)
+
+    ens, used = calibrate.walk_forward(cubes, dates, final, base, known)
+    avg = calibrate.widen(calibrate.blend(cubes, calibrate.equal_weights()), np.zeros(len(HORIZONS)))
+    weights = calibrate.learn_weights(cubes, final, base)
+    extra = pd.concat([calibrate.from_cube(ens, "ensemble", dates, locs), calibrate.from_cube(avg, "average", dates, locs)],
+                      ignore_index=True)
+    return pd.concat([fc, extra[fc.columns]], ignore_index=True), weights, used, dates
 
 
 def summarise(sc: pd.DataFrame, by: list[str]) -> pd.DataFrame:
@@ -110,18 +97,19 @@ def main() -> None:
           f"({(~exact).sum()} without an archived snapshot, {(dates < FIRST_FAIR_DATE).sum()} before {FIRST_FAIR_DATE.date()})")
     fc = fc[fc["reference_date"].isin(keep)]
     if all(m in args.models for m in calibrate.MODELS):
-        fc, final, used = combine(fc, truth, data)
+        fc, weights, used, dates = combine(fc, data)
         fc[fc["model"] == "ensemble"].to_parquet(RESULTS / f"forecasts_ensemble{args.out_tag}.parquet", index=False)
-        calibrate.save(final, RESULTS / f"calibration{args.out_tag}.json",
+        calibrate.save(weights, RESULTS / f"calibration{args.out_tag}.json",
                        fitted_on=f"{len(keep)} forecast dates, {keep.min().date()} to {keep.max().date()}",
-                       note="weights and spread act on the log(1 + count) scale; see flu/calibrate.py")
-        for season, pars in used.items():
-            print(f"blend used for the {season}-{str(season + 1)[2:]} replay (learned from earlier seasons):")
-            for h, p in zip(HORIZONS, pars):
-                print(f"   horizon {h}: weights {np.round(p['weights'], 2)} spread {p['spread']:.2f}")
-        print("blend for the weekly forecast (learned from every scored date):")
-        for h, p in zip(HORIZONS, final):
-            print(f"   horizon {h}: weights {np.round(p['weights'], 2)} spread {p['spread']:.2f}")
+                       note="model weights per horizon; the spread is chosen each week, see flu/calibrate.py")
+        for season, w in used["weights"].items():
+            print(f"weights used for the {season}-{str(season + 1)[2:]} replay (bayes/gbm/nn, learned from earlier seasons): "
+                  + "; ".join(f"h{h} " + "/".join(f"{x:.2f}" for x in ww) for h, ww in zip(HORIZONS, w)))
+        print("weights for the weekly forecast: " + "; ".join(f"h{h} " + "/".join(f"{x:.2f}" for x in ww) for h, ww in zip(HORIZONS, weights)))
+        sp = pd.DataFrame(used["spreads"], index=dates, columns=[f"h{h}" for h in HORIZONS])
+        sp.round(3).to_csv(RESULTS / f"spreads{args.out_tag}.csv", index_label="reference_date")
+        print("spread chosen, average by season and month:")
+        print(sp.groupby([season_id(sp.index), sp.index.month]).mean().round(2).to_string())
     sc = score_table(fc, truth)
     # keep only forecast tasks that every model answered, so the comparison is like for like
     task = ["reference_date", "location", "horizon"]

@@ -1,7 +1,7 @@
 """Replay past seasons: at each past forecast date, give a model only the data that existed
 then, collect its forecasts, and save them for scoring.
 
-Usage:  python scripts/backtest.py --model bayes [--refit-every 2] [--start 2023-10-14] [--end 2026-05-30]
+Usage:  python scripts/backtest.py --model bayes [--refit-every 2] [--start 2023-10-14] [--end 2026-05-30] [--append]
 
 Models: baseline, bayes, gbm, nn. Forecast dates are the ones CDC's own baseline was issued for,
 so results can be compared like for like with the official FluSight baseline and ensemble.
@@ -85,6 +85,8 @@ def main() -> None:
     ap.add_argument("--tag", default="", help="suffix for the output name, e.g. to keep a variant apart")
     ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="override model settings")
     ap.add_argument("--no-ed", action="store_true", help="leave the ED-visit inputs out of the gbm and nn models")
+    ap.add_argument("--append", action="store_true",
+                    help="add these dates to the saved forecasts and log instead of replacing them")
     ap.add_argument("--no-nowcast", action="store_true",
                     help="feed the models the data exactly as first published (no late-reporting correction)")
     args = ap.parse_args()
@@ -99,7 +101,16 @@ def main() -> None:
     name = args.model + args.tag
     RESULTS.mkdir(exist_ok=True)
     log_path = RESULTS / f"backtest_log_{name}.jsonl"
-    log_path.write_text("")
+    out_path = RESULTS / f"forecasts_{name}.parquet"
+    replayed = {str(d.date()) for d in dates}
+    kept = None
+    if args.append and out_path.exists():
+        kept = pd.read_parquet(out_path)
+        kept = kept[~kept["reference_date"].isin(dates)]
+        old_log = [ln for ln in log_path.read_text().splitlines() if ln and json.loads(ln)["reference_date"] not in replayed]
+        log_path.write_text("".join(ln + "\n" for ln in old_log))
+    else:
+        log_path.write_text("")
     frames, since_fit, prev_season = [], None, None
     for ref, seas in zip(dates, seasons):
         counts, exact = data.as_of(ref)
@@ -121,7 +132,9 @@ def main() -> None:
         print(rec, flush=True)
     out = pd.concat(frames, ignore_index=True)
     out.insert(0, "model", name)
-    out.to_parquet(RESULTS / f"forecasts_{name}.parquet", index=False)
+    if kept is not None:
+        out = pd.concat([kept, out], ignore_index=True).sort_values("reference_date", kind="stable").reset_index(drop=True)
+    out.to_parquet(out_path, index=False)
     print("saved", len(out), "rows")
 
 

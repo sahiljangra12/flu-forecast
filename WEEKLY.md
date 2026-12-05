@@ -9,8 +9,10 @@ data around midday Eastern; forecasts are due by 11 PM Eastern and late ones are
    and the archive of weekly snapshots (a 100 MB download; if that fails it says so and carries on).
 3. `python scripts/forecast.py`. The reference date is the coming Saturday. This writes
    `results/submissions/<date>-SahilLab-Trio.csv`, `<date>-all-models.csv` and `<date>-forecast.png`.
-   It prints the late-reporting correction it applied and the blend it used; it must not print a
-   warning that `results/calibration.json` is missing.
+   It prints the late-reporting correction it applied, the model weights and the range width it
+   chose from this season's record; it must not print a warning that `results/calibration.json`
+   is missing. The width is read from the stored replay in `results/` and from the
+   `<date>-all-models.csv` files of earlier weeks, so keep committing those files.
 4. `python scripts/check_submission.py results/submissions/<date>-SahilLab-Trio.csv` must print `OK`.
 5. In the fork `sahiljangra12/FluSight-forecast-hub`, make a branch `SahilLab-Trio-<date>` from
    `main`, add the file as `model-output/SahilLab-Trio/<date>-SahilLab-Trio.csv` and push it.

@@ -83,3 +83,12 @@
 {"reference_date": "2026-05-16", "refit": false, "exact_snapshot": true, "seconds": 0.1, "train_rows": 40280}
 {"reference_date": "2026-05-23", "refit": true, "exact_snapshot": true, "seconds": 19.6, "train_rows": 40704}
 {"reference_date": "2026-05-30", "refit": false, "exact_snapshot": true, "seconds": 0.1, "train_rows": 40704}
+{"reference_date": "2026-10-10", "refit": true, "exact_snapshot": true, "seconds": 31.6, "train_rows": 44944}
+{"reference_date": "2026-10-17", "refit": true, "exact_snapshot": true, "seconds": 23.0, "train_rows": 45156}
+{"reference_date": "2026-10-24", "refit": true, "exact_snapshot": true, "seconds": 24.6, "train_rows": 45368}
+{"reference_date": "2026-10-31", "refit": true, "exact_snapshot": true, "seconds": 32.7, "train_rows": 45580}
+{"reference_date": "2026-11-07", "refit": true, "exact_snapshot": true, "seconds": 25.0, "train_rows": 45792}
+{"reference_date": "2026-11-14", "refit": true, "exact_snapshot": true, "seconds": 25.1, "train_rows": 46004}
+{"reference_date": "2026-11-21", "refit": true, "exact_snapshot": true, "seconds": 37.5, "train_rows": 46216}
+{"reference_date": "2026-11-28", "refit": true, "exact_snapshot": true, "seconds": 23.5, "train_rows": 46428}
+{"reference_date": "2026-12-05", "refit": true, "exact_snapshot": true, "seconds": 23.3, "train_rows": 46640}

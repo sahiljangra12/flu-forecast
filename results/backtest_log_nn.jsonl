@@ -83,3 +83,12 @@
 {"reference_date": "2026-05-16", "refit": false, "exact_snapshot": true, "seconds": 0.0, "train_rows": 10229, "train_loss": 0.1543}
 {"reference_date": "2026-05-23", "refit": true, "exact_snapshot": true, "seconds": 5.6, "train_rows": 10335, "train_loss": 0.1545}
 {"reference_date": "2026-05-30", "refit": false, "exact_snapshot": true, "seconds": 0.0, "train_rows": 10335, "train_loss": 0.1545}
+{"reference_date": "2026-10-10", "refit": true, "exact_snapshot": true, "seconds": 8.7, "train_rows": 11395, "train_loss": 0.1521}
+{"reference_date": "2026-10-17", "refit": true, "exact_snapshot": true, "seconds": 5.3, "train_rows": 11448, "train_loss": 0.1517}
+{"reference_date": "2026-10-24", "refit": true, "exact_snapshot": true, "seconds": 4.9, "train_rows": 11501, "train_loss": 0.1525}
+{"reference_date": "2026-10-31", "refit": true, "exact_snapshot": true, "seconds": 5.0, "train_rows": 11554, "train_loss": 0.1522}
+{"reference_date": "2026-11-07", "refit": true, "exact_snapshot": true, "seconds": 4.7, "train_rows": 11607, "train_loss": 0.1522}
+{"reference_date": "2026-11-14", "refit": true, "exact_snapshot": true, "seconds": 5.1, "train_rows": 11660, "train_loss": 0.1527}
+{"reference_date": "2026-11-21", "refit": true, "exact_snapshot": true, "seconds": 4.9, "train_rows": 11713, "train_loss": 0.1522}
+{"reference_date": "2026-11-28", "refit": true, "exact_snapshot": true, "seconds": 5.2, "train_rows": 11766, "train_loss": 0.1519}
+{"reference_date": "2026-12-05", "refit": true, "exact_snapshot": true, "seconds": 4.6, "train_rows": 11819, "train_loss": 0.1519}

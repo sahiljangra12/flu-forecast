@@ -83,3 +83,12 @@
 {"reference_date": "2026-05-16", "refit": false, "exact_snapshot": true, "seconds": 0.1, "max_rhat": 1.061, "worst": "mu_logsig", "attempts": 1, "divergences": 0}
 {"reference_date": "2026-05-23", "refit": true, "exact_snapshot": true, "seconds": 59.7, "max_rhat": 1.059, "worst": "mu_logsig", "attempts": 1, "divergences": 0}
 {"reference_date": "2026-05-30", "refit": false, "exact_snapshot": true, "seconds": 0.1, "max_rhat": 1.059, "worst": "mu_logsig", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-10-10", "refit": true, "exact_snapshot": true, "seconds": 62.4, "max_rhat": 1.015, "worst": "tau_season", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-10-17", "refit": true, "exact_snapshot": true, "seconds": 52.6, "max_rhat": 1.045, "worst": "tau_season", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-10-24", "refit": true, "exact_snapshot": true, "seconds": 47.6, "max_rhat": 1.031, "worst": "mu_logsig", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-10-31", "refit": true, "exact_snapshot": true, "seconds": 60.3, "max_rhat": 1.051, "worst": "mu_logsig", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-11-07", "refit": true, "exact_snapshot": true, "seconds": 52.9, "max_rhat": 1.009, "worst": "tau_logsig", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-11-14", "refit": true, "exact_snapshot": true, "seconds": 61.5, "max_rhat": 1.053, "worst": "mu_beta", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-11-21", "refit": true, "exact_snapshot": true, "seconds": 50.3, "max_rhat": 1.02, "worst": "mu_logsig", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-11-28", "refit": true, "exact_snapshot": true, "seconds": 48.2, "max_rhat": 1.063, "worst": "mu_logsig", "attempts": 1, "divergences": 0}
+{"reference_date": "2026-12-05", "refit": true, "exact_snapshot": true, "seconds": 67.1, "max_rhat": 1.019, "worst": "tau_logsig", "attempts": 1, "divergences": 0}

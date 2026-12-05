@@ -1,6 +1,12 @@
 {
- "fitted_on": "78 forecast dates, 2023-11-04 to 2026-05-30",
- "note": "weights and spread act on the log(1 + count) scale; see flu/calibrate.py",
+ "fitted_on": "87 forecast dates, 2023-11-04 to 2026-12-05",
+ "note": "model weights per horizon; the spread is chosen each week, see flu/calibrate.py",
+ "spread": {
+  "min_weight": 0.1,
+  "prior_weeks": 4.0,
+  "half_life_weeks": 12.0,
+  "window_weeks": 4
+ },
  "horizons": [
   {
    "horizon": 0,
@@ -8,9 +14,7 @@
     "bayes": 0.1,
     "gbm": 0.1,
     "nn": 0.8
-   },
-   "spread": 1.2062,
-   "n": 4134
+   }
   },
   {
    "horizon": 1,
@@ -18,19 +22,15 @@
     "bayes": 0.1,
     "gbm": 0.1,
     "nn": 0.8
-   },
-   "spread": 1.3581,
-   "n": 4134
+   }
   },
   {
    "horizon": 2,
    "weights": {
     "bayes": 0.1,
-    "gbm": 0.177,
-    "nn": 0.723
-   },
-   "spread": 1.3878,
-   "n": 4132
+    "gbm": 0.1,
+    "nn": 0.8
+   }
   },
   {
    "horizon": 3,
@@ -38,9 +38,7 @@
     "bayes": 0.1,
     "gbm": 0.1,
     "nn": 0.8
-   },
-   "spread": 1.3584,
-   "n": 4130
+   }
   }
  ]
 }

@@ -120,7 +120,7 @@
   <div class="wrap center reveal">
     <p class="eyebrow" style="color:#2997ff">Track record</p>
     <h2 class="h2">Tested on three seasons<br>it had never seen.</h2>
-    <p class="lede">Each model was replayed week by week through 2023–24, 2024–25 and 2025–26, seeing only the data that existed at the time. Then every forecast was scored against what really happened. Version 2 (December 2026) corrects for late hospital reports, reads emergency-department visits and calibrates its ranges.</p>
+    <p class="lede">Each model was replayed week by week through 2023–24, 2024–25, 2025–26 and the first weeks of this season, seeing only the data that existed at the time. Then every forecast was scored against what really happened. Version 2 (December 2026) corrects for late hospital reports, reads emergency-department visits and sets the width of its ranges from its own record.</p>
     <div class="giant grad" id="giant">0.67</div>
     <p class="lede" style="margin-top:0">error relative to the CDC baseline (1.00). Lower is better.</p>
     <div class="big-stats">
@@ -246,7 +246,7 @@
     <div class="card step">
       <svg viewBox="0 0 44 44"><rect x="6" y="6" width="32" height="32" rx="9" fill="#e3f8e9"/><path d="M14 22l6 6 11-12" stroke="#1a7f37" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div class="num">By 11 PM Eastern</div><h3>Blend and submit</h3>
-      <p>The three are blended by past accuracy, the range is widened to match past errors, and the result is checked and sent to the CDC hub as a pull request.</p>
+      <p>The three are blended by past accuracy, the width of the range is set from how this season's ranges have done, and the result is checked and sent to the CDC hub as a pull request.</p>
     </div>
   </div>
   <div class="wrap reveal" style="margin-top:80px">
@@ -254,7 +254,7 @@
     <p class="lede">Good forecasting means saying where you're weak.</p></div>
     <div class="limits">
       <div class="card limit"><h3>Sharp turns are still hard</h3><p>Emergency-department visits now give an earlier signal, but the late-December 2025 surge still ran above the median forecast. It stayed inside the 95% range.</p></div>
-      <div class="card limit"><h3>Its ranges are still slightly narrow</h3><p id="limit-cov">After calibration the 95% range caught the truth 93% of the time and the 50% range 48%, a little under the targets.</p></div>
+      <div class="card limit"><h3>Its ranges lag behind a surge</h3><p id="limit-cov">The 95% range caught the truth 93% of the time and the 50% range 51%. The width follows this season's record with a delay, so it is too narrow in the first weeks of a sudden surge.</p></div>
       <div class="card limit"><h3>Part of the replay uses reconstructed data</h3><p>Archived snapshots of emergency-department data begin in December 2025. Earlier weeks use final values with realistic first-release errors added, which may flatter those scores a little.</p></div>
       <div class="card limit"><h3>A replay is not a live record</h3><p>The models were built with the whole history visible. The weekly submissions to the CDC, scored above, are the real test.</p></div>
     </div>

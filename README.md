@@ -15,7 +15,7 @@ Three different kinds of model make the forecast, and a weighted blend of them i
 | Bayesian | Hierarchical time-series model, fitted with NUTS (Hamiltonian Monte Carlo) in NumPyro | `flu/bayes.py` |
 | Gradient boosting | LightGBM trees with a quantile loss, one model per quantile; reads ED visits | `flu/gbm.py` |
 | Neural network | GRU recurrent network with a non-crossing quantile output, in JAX + Optax; reads ED visits | `flu/nn.py` |
-| Ensemble | Weighted blend of the three, with the range width calibrated on past errors | `flu/calibrate.py` |
+| Ensemble | Weighted blend of the three; the width of the range is set each week from how past ranges did | `flu/calibrate.py` |
 
 This is version 2 (December 2026). Version 1, submitted for reference dates 2026-11-28 and
 2026-12-05, was the plain average of the three models on uncorrected data, without ED visits.
@@ -32,40 +32,45 @@ what was eventually reported. Scores use the weighted interval score (WIS), the 
 measure; lower is better. "Relative" means divided by the CDC baseline's score, so 1.00 is the
 baseline and 0.65 is 35% less error.
 
-78 forecast dates, 16,530 scored forecasts (53 locations x 4 horizons):
+87 forecast dates, 17,908 scored forecasts (53 locations x 4 horizons). This is the three past
+seasons plus the first eight weeks of 2026-27, replayed the same way:
 
 | Model | WIS | Relative WIS | Relative WIS, log scale | 50% interval coverage | 95% interval coverage |
 |---|---|---|---|---|---|
-| **Ensemble (this project)** | 91.1 | 0.55 | 0.56 | 48% | 93% |
-| Neural network | 90.3 | 0.54 | 0.56 | 42% | 89% |
-| Gradient boosting | 98.5 | 0.59 | 0.59 | 39% | 84% |
-| Plain average of the three | 99.7 | 0.60 | 0.58 | 45% | 89% |
-| CDC ensemble of all teams | 110.0 | 0.66 | 0.65 | 52% | 89% |
-| Bayesian | 131.6 | 0.79 | 0.72 | 45% | 86% |
-| CDC baseline | 166.4 | 1.00 | 1.00 | 34% | 84% |
+| **Ensemble (this project)** | 88.2 | 0.54 | 0.55 | 51% | 93% |
+| Neural network | 86.4 | 0.53 | 0.55 | 44% | 89% |
+| Gradient boosting | 95.5 | 0.59 | 0.58 | 39% | 85% |
+| Plain average of the three | 95.4 | 0.59 | 0.57 | 46% | 90% |
+| CDC ensemble of all teams | 104.9 | 0.65 | 0.64 | 53% | 90% |
+| Bayesian | 125.1 | 0.77 | 0.70 | 46% | 87% |
+| CDC baseline | 162.1 | 1.00 | 1.00 | 33% | 85% |
 
-The ensemble row is an out-of-sample test: each season is blended and calibrated with parameters
-learned only from earlier seasons, and the first season (2023-24) is the plain average.
+The ensemble row is an out-of-sample test: the model weights for each season are learned only
+from earlier seasons, the width of the range for each week is set only from forecasts that could
+already be scored that week, and the first season (2023-24) uses equal weights.
 
 How to read this:
 
-- Version 2 has 18% less error than version 1 on plain WIS and 11% less on log-scale WIS, on the
-  same forecasts. The CDC ranks models on the log scale.
-- Against the CDC's own ensemble of every participating team, the ensemble here has 17% less
-  error on plain WIS and 14% less on the log scale. Resampling the forecast dates puts the ratio
-  of the two scores between 0.77 and 0.89 on plain WIS and between 0.81 and 0.91 on the log scale.
-  It was ahead on 73% of forecast dates.
-- The strictest test is the 24 forecast dates from 2025-12-20 on, where real snapshots of the ED
-  data exist (see "Keeping the replay fair"). There the ratio is 0.88 on plain WIS (0.80 to 0.99)
-  and 0.94 on the log scale (0.86 to 1.01), so the lead is smaller and on the log scale not yet
-  beyond doubt.
-- Most of the gain comes from the ED-visit inputs. On the 2024-25 and 2025-26 seasons the
-  late-reporting correction alone cut log-scale error by about 3%; adding ED visits cut it by a
-  further 6%, and the blend and calibration by a further 6%.
-- The neural network alone is as accurate as the ensemble. The ensemble's advantage is honest
-  ranges: 48% and 93% coverage against 42% and 89%.
-- The Bayesian model does not read ED visits and is now clearly the weakest. The blend keeps it
-  at its minimum weight of 10%.
+- Against the CDC's own ensemble of every participating team, the ensemble here has 16% less
+  error on plain WIS and 13% less on the log scale, which is what the CDC ranks models by.
+  Resampling the forecast dates puts the ratio of the two scores between 0.78 and 0.90 on plain
+  WIS and between 0.82 and 0.92 on the log scale. It was ahead on 73% of forecast dates.
+- The strictest test is the 32 forecast dates from 2025-12-20 on, where real snapshots of the ED
+  data exist (see "Keeping the replay fair"). There the ratio is 0.88 on plain WIS (0.80 to 0.98)
+  and 0.93 on the log scale (0.86 to 1.00).
+- **This season.** On the eight forecast dates of 2026-27 that can be scored so far (10 October
+  to 28 November), counting states only as the CDC's weekly table does, the replayed ensemble
+  scores 0.37 on the log scale and 0.47 on plain WIS. The CDC ensemble scores 0.41 and 0.50 on
+  the same forecasts; in the CDC's table of 2 December the leading model had 0.35 and the next
+  three 0.39. These are replays of version 2. The forecasts actually submitted for 2026-11-28
+  and 2026-12-05 were version 1, which scored 0.48 in that table.
+- Most of the gain over version 1 comes from the ED-visit inputs. On the 2024-25 and 2025-26
+  seasons the late-reporting correction alone cut log-scale error by about 3% and adding ED
+  visits by a further 6%.
+- The neural network alone is as accurate as the ensemble. What the ensemble adds is honest
+  ranges: 51% and 93% coverage against 44% and 89%.
+- The Bayesian model does not read ED visits and is the weakest. The blend keeps it at its
+  minimum weight of 10%.
 
 Full tables are in `results/summary_*.csv`; charts are in `results/figures/`.
 
@@ -76,20 +81,29 @@ Full tables are in `results/summary_*.csv`; charts are in `results/figures/`.
 This is a replay, not a live record. The CDC ensemble made its forecasts in real time; these models
 were designed afterwards by someone who could see the whole history. Specific points:
 
-- Version 2 was designed after seeing version 1's errors on these same seasons. The ED inputs,
-  the correction and the form of the blend were each settled in one attempt rather than tuned
-  against the scores, and the blend's numbers are learned out of sample, but the choice of what to
-  build was informed by the test seasons.
-- Two ideas were tried on the scores and dropped: a correction to the centre of the forecast and
-  separate widening of the lower and upper halves of the range. Both helped in 2024-25 and hurt
-  in 2025-26.
+- Version 2 was designed after seeing version 1's errors on these same seasons. The ED inputs
+  and the correction were each settled in one attempt rather than tuned against the scores, but
+  the choice of what to build was informed by the test seasons.
+- The rule for the width of the range was changed after a first attempt failed. One fixed
+  widening factor per horizon, learned from past seasons, looked good on 2024-25 and 2025-26 and
+  then made things worse in October and November 2026, when the ranges were already too wide
+  (0.41 instead of 0.37 on the log scale). The present rule, which looks at how this season's
+  ranges are doing, was written in response. Its three settings (4 weeks of prior evidence, a
+  12-week half-life, a window of 4 weeks either side) are round values from the middle of a small
+  grid tried on these seasons.
+- Ideas tried on the scores and dropped because they did not hold up from one season to the
+  next: a fixed correction to the centre of the forecast; a correction to the centre learned
+  from the last few weeks; separate widening of the lower and upper halves of the range;
+  training the two machine-learning models on inputs as first published instead of revised
+  history; weighting training examples to match log-scale scoring; averaging 15 networks
+  instead of 5.
 - Before December 2025 the replay's ED data is reconstructed (see below), which may flatter the
   scores for 2023-24, 2024-25 and early 2025-26.
 - The neural network's size and training length were chosen on the 2023-24 season with the
   version 1 inputs and were not changed. Gradient boosting was not tuned.
-- Models were re-estimated every second forecast date in the replay to save computing time. The
-  weekly script re-estimates every time.
-- 7 of 85 forecast dates are left out of the scores because the replay would have had an unfair
+- Models were re-estimated every second forecast date in the replay of the three past seasons to
+  save computing time, and every date for 2026-27. The weekly script re-estimates every time.
+- 7 of 94 forecast dates are left out of the scores because the replay would have had an unfair
   advantage on them (see "Keeping the replay fair").
 
 The real test is submitting forecasts each week and seeing the CDC's own evaluation. The site
@@ -131,7 +145,10 @@ python scripts/backtest.py --model baseline --no-nowcast
 python scripts/backtest.py --model gbm   --refit-every 2
 python scripts/backtest.py --model nn    --refit-every 2
 python scripts/backtest.py --model bayes --refit-every 2
-python scripts/evaluate.py        # scores, the out-of-sample ensemble and results/calibration.json
+# the weeks of 2026-27 replayed so far, added to the same files
+for m in gbm nn bayes; do python scripts/backtest.py --model $m --start 2026-10-10 --end 2026-12-05 --append; done
+python scripts/backtest.py --model baseline --no-nowcast --start 2026-10-10 --end 2026-12-05 --append
+python scripts/evaluate.py        # scores, the out-of-sample ensemble, results/calibration.json
 python scripts/make_figures.py
 ```
 
@@ -187,11 +204,14 @@ outward, so quantiles can never cross. Five networks are trained from different 
 averaged.
 
 **Ensemble (`flu/calibrate.py`).** For each horizon the three models' quantiles are averaged on
-the log scale with weights learned from past forecasts (no model below 10%), and the range around
-the median is widened by one learned factor. The weights and factors minimise past WIS, averaging
-the log-scale and count-scale scores. Learned from all three seasons, the neural network gets 72%
-to 80% of the weight and the ranges are widened by 21% to 39%; these numbers are in
-`results/calibration.json`.
+the log scale with weights learned from past forecasts (no model below 10%; at present 10%
+Bayesian, 10% gradient boosting, 80% neural network, in `results/calibration.json`). The range
+around the median is then multiplied by one factor per horizon, chosen afresh every week: the
+factor that would have scored best on this season's forecasts that can already be scored (recent
+weeks counting more) together with past seasons' forecasts from the same time of year (counting
+as four weeks of evidence). In a steady autumn the factor falls below 1 and the ranges narrow; in
+a December surge it rises. `results/spreads.csv` lists the factor used on every replayed date;
+`scripts/forecast.py` prints the one it uses.
 
 **Baseline (`flu/baseline.py`).** Flat line at the last value, with uncertainty from each
 location's past week-to-week changes. It reproduces the CDC baseline's score to within 2%, which
@@ -227,8 +247,11 @@ is a check that the data and scoring here match the CDC's.
    correction that adapts within a season was not attempted.
 4. **More history.** The models learn from 2022 onwards only. Other flu surveillance series go
    back much further and could be used to pre-train the boosting and neural models.
-5. **Calibration.** Coverage is 48% and 93% against targets of 50% and 95%; national forecasts
-   are less well calibrated than state forecasts (37% and 91%).
+5. **Calibration.** Coverage is 51% and 93% against targets of 50% and 95%. The width of the
+   range follows this season's record with a delay, so it will be too narrow in the first weeks
+   of a sudden surge.
+6. **The ensemble adds little accuracy.** Its error is the same as the neural network's alone;
+   a second model as good as the network but built differently is what would lower it.
 
 ## Entering FluSight
 

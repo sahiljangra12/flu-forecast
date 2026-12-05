@@ -352,7 +352,7 @@ function renderScores() {
   document.getElementById("bs-3-label").textContent = Math.abs(vsCdc) < 0.02 ? "level with the CDC's ensemble of every team"
     : `${vsCdc > 0 ? "less" : "more"} error than the CDC's ensemble of every team, in this replay`;
   const lc = document.getElementById("limit-cov");
-  if (lc) lc.textContent = `After calibration the 95% range caught the truth ${Math.round(o.ensemble.cov95 * 100)}% of the time and the 50% range ${Math.round(o.ensemble.cov50 * 100)}%, against targets of 95% and 50%.`;
+  if (lc) lc.textContent = `The 95% range caught the truth ${Math.round(o.ensemble.cov95 * 100)}% of the time and the 50% range ${Math.round(o.ensemble.cov50 * 100)}%, against targets of 95% and 50%. The width follows this season's record with a delay, so it is too narrow in the first weeks of a sudden surge.`;
   // bars
   const bars = document.getElementById("score-bars");
   whenVisible(bars, () => {
