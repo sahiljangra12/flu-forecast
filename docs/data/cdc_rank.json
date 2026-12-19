@@ -1,32 +1,32 @@
 {
  "model": "SahilLab-Trio",
- "report_date": "2026-12-09",
- "report_file": "Flu_Hospitalizations_Forecasts_WIS_09 December 2026.html",
+ "report_date": "2026-12-18",
+ "report_file": "Flu_Hospitalizations_Forecasts_WIS_18 December 2026.html",
  "reports_url": "https://github.com/cdcepi/FluSight-forecast-hub/tree/main/reports",
- "checked": "2026-12-16",
+ "checked": "2026-12-18",
  "season": {
   "label": "Season (EW40 - EW48)",
-  "rank": 39,
-  "models": 96,
-  "rel_wis": 0.56,
-  "log_rel_wis": 0.48,
-  "cov50": 56.41,
-  "cov95": 92.31,
+  "rank": 25,
+  "models": 97,
+  "rel_wis": 0.54,
+  "log_rel_wis": 0.44,
+  "cov50": 54.62,
+  "cov95": 96.15,
   "ensemble": {
-   "rank": 11,
-   "rel_wis": 0.49
+   "rank": 12,
+   "rel_wis": 0.51
   },
   "baseline": {
-   "rank": 93,
+   "rank": 94,
    "rel_wis": 1.0
   },
   "best": {
    "model": "CADPH-FluCAT_HJudge_TD",
    "rel_wis": 0.43
   },
-  "beat_baseline": 90,
-  "better": 33,
-  "tied": 6,
+  "beat_baseline": 88,
+  "better": 22,
+  "tied": 3,
   "epiweeks": [
    40,
    48
@@ -37,21 +37,21 @@
  "windows": [
   {
    "label": "Last 2 Forecasts (EW47 - EW48)",
-   "rank": 26,
-   "models": 86,
-   "rel_wis": 0.57
+   "rank": 20,
+   "models": 87,
+   "rel_wis": 0.63
   },
   {
    "label": "Last 4 Forecasts (EW45 - EW48)",
-   "rank": 39,
-   "models": 93,
-   "rel_wis": 0.56
+   "rank": 24,
+   "models": 94,
+   "rel_wis": 0.55
   },
   {
    "label": "Last 8 Forecasts (EW41 - EW48)",
-   "rank": 41,
-   "models": 96,
-   "rel_wis": 0.56
+   "rank": 28,
+   "models": 97,
+   "rel_wis": 0.54
   }
  ],
  "history": [
@@ -66,6 +66,12 @@
    "rank": 39,
    "models": 96,
    "rel_wis": 0.56
+  },
+  {
+   "report_date": "2026-12-18",
+   "rank": 25,
+   "models": 97,
+   "rel_wis": 0.54
   }
  ]
 }
