@@ -25,7 +25,8 @@ def main(hub: Path) -> None:
     final = final[["date", "location", "value"]].sort_values(["date", "location"])
     final.to_csv(OUT / "hosp_final.csv", index=False)
 
-    ts = pd.read_csv(hub / "target-data" / "time-series.csv", dtype={"location": str})
+    ts = pd.read_parquet(hub / "target-data" / "time-series.parquet")
+    ts["location"] = ts["location"].astype(str)
     ts = ts[ts["target"] == TARGET][["as_of", "target_end_date", "location", "observation"]]
     ts = ts.rename(columns={"target_end_date": "date", "observation": "value"})
     ts = ts.drop_duplicates(["as_of", "date", "location"], keep="last")

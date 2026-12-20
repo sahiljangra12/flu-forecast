@@ -10,8 +10,10 @@ Refreshes, from the CDC FluSight hub:
   data/locations.csv          location codes and populations
 
 The snapshots are what the late-reporting correction learns from (flu/nowcast.py). They come from
-the hub's time-series.csv, a 100 MB file. If that download fails, this week's tables are added to
-the existing archives as one more snapshot, which is all the correction needs to keep learning.
+the hub's time-series.parquet (the CDC stopped updating time-series.csv after the snapshot of
+9 December 2026). If that download fails, or the hub's archive does not reach this week's tables
+yet, this week's tables are added to the archives as one more snapshot, which is all the
+correction needs to keep learning.
 The CDC benchmark forecasts used by the backtest are only rebuilt by scripts/prepare_data.py.
 """
 import io
@@ -28,12 +30,17 @@ SERIES = {"wk inc flu hosp": "hosp_vintages.parquet", "wk inc flu prop ed visits
 
 def get(path: str, timeout: int = 60) -> pd.DataFrame:
     with urllib.request.urlopen(RAW + path, timeout=timeout) as r:
-        return pd.read_csv(io.BytesIO(r.read()), dtype={"location": str})
+        raw = io.BytesIO(r.read())
+    if path.endswith(".parquet"):
+        d = pd.read_parquet(raw)
+        d["location"] = d["location"].astype(str)
+        return d
+    return pd.read_csv(raw, dtype={"location": str})
 
 
 def snapshots_from_hub() -> dict[str, pd.DataFrame]:
-    """All archived snapshots of both series, from the hub's time-series.csv."""
-    ts = get("target-data/time-series.csv", timeout=900)
+    """All archived snapshots of both series, from the hub's time-series.parquet."""
+    ts = get("target-data/time-series.parquet", timeout=900)
     out = {}
     for target, name in SERIES.items():
         d = ts[ts["target"] == target][["as_of", "target_end_date", "location", "observation"]]
@@ -41,7 +48,7 @@ def snapshots_from_hub() -> dict[str, pd.DataFrame]:
         d = d.drop_duplicates(["as_of", "date", "location"], keep="last")
         d["as_of"], d["date"] = pd.to_datetime(d["as_of"]), pd.to_datetime(d["date"])
         if d.empty:
-            raise ValueError(f"no rows for {target} in time-series.csv")
+            raise ValueError(f"no rows for {target} in time-series.parquet")
         out[name] = d
     return out
 
@@ -79,6 +86,11 @@ def main() -> None:
         for name, d in snapshots_from_hub().items():
             d.to_parquet(DATA / name, index=False)
             print(f"{name}: {d['as_of'].nunique()} snapshots, newest {d['as_of'].max().date()}")
+            table = final if name == "hosp_vintages.parquet" else ed
+            if table is not None and d["date"].max() < pd.Timestamp(table["date"].max()):
+                print(f"warning: the hub's snapshot archive ends {d['date'].max().date()}, "
+                      f"before this week's table ({table['date'].max()}); adding this week's table")
+                print(add_snapshot(name, table))
     except Exception as e:
         print(f"warning: could not download the snapshot archive ({e}); adding this week's tables instead")
         print(add_snapshot("hosp_vintages.parquet", final))

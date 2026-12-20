@@ -6,7 +6,7 @@ data around midday Eastern; forecasts are due by 11 PM Eastern and late ones are
 1. `pip install -r requirements.txt`
 2. `python scripts/fetch_data.py`. The newest week must end on the Saturday just gone. If it
    does not, the CDC has not posted yet: wait and try again. It also refreshes the ED-visit table
-   and the archive of weekly snapshots (a 100 MB download; if that fails it says so and carries on).
+   and the archive of weekly snapshots (if that download fails it says so and carries on).
 3. `python scripts/forecast.py`. The reference date is the coming Saturday. This writes
    `results/submissions/<date>-SahilLab-Trio.csv`, `<date>-all-models.csv` and `<date>-forecast.png`.
    It prints the late-reporting correction it applied, the model weights and the range width it
