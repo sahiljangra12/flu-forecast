@@ -232,3 +232,27 @@ footer .wrap > div { border-top: 1px solid var(--line); padding-top: 18px; margi
   .hero-card { padding: 20px 16px 14px; }
   .kv b { font-size: 18px; }
 }
+
+/* Version-aware weekly comparison */
+#compare { scroll-margin-top: 78px; margin-top: 18px; }
+.compare-card { background: var(--bg); border: 1px solid var(--grid); }
+.compare-top, .compare-tools { display:flex; align-items:center; flex-wrap:wrap; gap:14px; }
+.compare-top { justify-content:space-between; }
+.compare-top > div:first-child { flex:1 1 480px; max-width:680px; }
+.compare-label { margin:0 0 9px; color:#0063c6; font-size:14px; font-weight:600; }
+.compare-tools button { padding:11px 19px; font:inherit; font-size:15px; font-weight:600; border:0; background:#0066ca; color:white; border-radius:30px; cursor:pointer; }
+.compare-tools button:hover { background:#004f9c; }
+.compare-tools #clear-run { color:#0062c4; background:#e8f2fd; }
+#preview-msg { margin:10px 0 0; font-size:14px; color:#505054; }
+#preview { margin-top:18px; }
+#preview label { font-size:14px; margin-right:8px; }
+#preview select { max-width:100%; }
+#preview-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:16px; }
+#preview-grid > div { display:grid; gap:5px; padding:17px; border-radius:18px; background:white; border:1px solid var(--grid); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+#preview-grid b { font-size:27px; letter-spacing:-.03em; }
+#preview-grid span,#preview-grid small { font-size:13px; line-height:1.4; color:#505054; }
+#preview-grid small { color:#005ab5; margin-top:6px; }
+.versions-table { overflow-x:auto; }
+.versions-table small { color:#515154; }
+@media(max-width:930px){ #preview-grid {grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:520px){ #preview-grid {grid-template-columns:1fr;} .versions-table table.subs {font-size:12px;} .versions-table .badge {font-size:11px;} }

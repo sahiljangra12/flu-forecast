@@ -20,7 +20,7 @@ QUANTILES = [0.01, 0.025] + [round(0.05 * i, 2) for i in range(1, 20)] + [0.975,
 COLUMNS = ["reference_date", "horizon", "target", "target_end_date", "location", "output_type", "output_type_id", "value"]
 
 
-def check(path: Path) -> list[str]:
+def check(path: Path, *, check_window: bool = True) -> list[str]:
     problems = []
     m = re.fullmatch(r"(\d{4}-\d{2}-\d{2})-([A-Za-z0-9_+]{1,15})-([A-Za-z0-9_+]{1,15})\.csv", path.name)
     if not m:
@@ -42,15 +42,18 @@ def check(path: Path) -> list[str]:
     if not (want_end == d["target_end_date"]).all():
         problems.append("target_end_date is not reference_date + 7 * horizon")
     pop = pd.read_csv(ROOT / "data" / "locations.csv", dtype={"location": str}).set_index("location")["population"]
-    if not set(d["location"]).issubset(set(pop.index)):
-        problems.append("unknown location codes")
+    if set(d["location"]) != set(pop.index) or set(d["horizon"]) != {0, 1, 2, 3}:
+        problems.append("Trio requires all 53 locations and all four horizons")
+    if (len(d) != len(pop) * 4 * len(QUANTILES) or d[["location", "horizon", "output_type_id"]].isna().any().any()
+            or d.duplicated(["location", "horizon", "output_type_id"]).any()):
+        problems.append("incomplete or duplicate forecast grid")
     if d["value"].isna().any() or (d["value"] < 0).any() or (d["value"] % 1 != 0).any():
         problems.append("values must be whole numbers, zero or above")
     if (d["value"] > 0.3 * d["location"].map(pop)).any():
         problems.append("a value is above 30% of the location's population")
     for (loc, h), g in d.groupby(["location", "horizon"]):
         g = g.sort_values("output_type_id")
-        if not np.allclose(g["output_type_id"].to_numpy(float), QUANTILES):
+        if len(g) != len(QUANTILES) or not np.array_equal(g["output_type_id"].to_numpy(float), QUANTILES):
             problems.append(f"location {loc} horizon {h}: quantile levels are not the required 23")
             break
         if (np.diff(g["value"].to_numpy(float)) < 0).any():
@@ -59,7 +62,7 @@ def check(path: Path) -> list[str]:
     now = datetime.now(ZoneInfo("US/Eastern"))
     opens = datetime.combine((ref - timedelta(days=6)).date(), datetime.min.time(), ZoneInfo("US/Eastern"))
     closes = datetime.combine((ref - timedelta(days=3)).date(), datetime.min.time(), ZoneInfo("US/Eastern")).replace(hour=23)
-    if not (opens <= now <= closes):
+    if check_window and not (opens <= now <= closes):
         problems.append(f"now ({now:%a %Y-%m-%d %H:%M} ET) is outside the window {opens:%a %m-%d} to {closes:%a %m-%d %H:%M} ET")
     print(f"{path.name}: {len(d)} rows, {d['location'].nunique()} locations, horizons {sorted(int(h) for h in d['horizon'].unique())}")
     return problems

@@ -1,37 +1,43 @@
-# Weekly submission routine
+# Trio weekly workflow
 
-Every Wednesday during the season (last due date 26 May 2027). The CDC posts the new week of
-data around midday Eastern; forecasts are due by 11 PM Eastern and late ones are not accepted.
+## Local setup
 
-1. `pip install -r requirements.txt`
-2. `python scripts/fetch_data.py`. The newest week must end on the Saturday just gone. If it
-   does not, the CDC has not posted yet: wait and try again. It also refreshes the ED-visit table
-   and the archive of weekly snapshots (if that download fails it says so and carries on).
-3. `python scripts/forecast.py`. The reference date is the coming Saturday. This writes
-   `results/submissions/<date>-SahilLab-Trio.csv`, `<date>-all-models.csv` and `<date>-forecast.png`.
-   It prints the late-reporting correction it applied, the model weights and the range width it
-   chose from this season's record; it must not print a warning that `results/calibration.json`
-   is missing. The width is read from the stored replay in `results/` and from the
-   `<date>-all-models.csv` files of earlier weeks, so keep committing those files.
-4. `python scripts/check_submission.py results/submissions/<date>-SahilLab-Trio.csv` must print `OK`.
-5. In the fork `sahiljangra12/FluSight-forecast-hub`, make a branch `SahilLab-Trio-<date>` from
-   `main`, add the file as `model-output/SahilLab-Trio/<date>-SahilLab-Trio.csv` and push it.
-6. Open a pull request from that branch to `cdcepi/FluSight-forecast-hub` `main`, titled
-   `Add SahilLab-Trio forecast for <date>`.
-7. Wait for the hub's "Hub Submission Validation" check on the pull request. Fix and push again
-   if it fails. A CDC maintainer merges it afterwards.
-8. `python scripts/build_site.py` to refresh the website data in `docs/data/`.
-9. Commit the three output files, the refreshed `data/hosp_final.csv` and `docs/` to this repo.
-   GitHub Pages republishes https://sahiljangra12.github.io/flu-forecast/ within a minute or two.
+Use Python 3.13 in an environment with the repository requirements installed. Keep the private SahilLab-Trio-v3.1.zip in Downloads, or extract its Trio-v3.1 directory there. For another location, set TRIO_V31_HOME to the absolute path of the ZIP or folder. No upload to GitHub or API token is needed to run the model. The loader verifies the three model modules against the release hashes.
 
-To stay in the CDC's end-of-season evaluation a model must submit at least 75% of the season's
-weeks. The first seven weeks of 2026-27 were missed, so at most one more can be.
+## Wednesday
 
-## Friday: CDC ranking
+Run from the repository root after the CDC posts the new data. The scheduled season ends May 26, 2027. The deadline is 11 pm US Eastern. Leave time for the model fits and hub validation.
 
-Every Friday afternoon (Eastern) the CDC FluSight team updates the hub's `reports/` folder with
-its weekly evaluation. `python scripts/fetch_rank.py` downloads the newest
-`Flu_Hospitalizations_Forecasts_WIS_*.html`, takes Trio's row from the season table and writes
-`docs/data/cdc_rank.json`. Commit that file and the site's Live record section shows the new rank.
-The rank is Trio's position in the CDC's season table, which is ordered by weighted interval
-score relative to the CDC baseline (lower is better).
+```bash
+python scripts/weekly.py
+```
+
+This command selects **v3.1 Full**, refreshes the data, checks the reference week, fits the original three components, computes the v2 control and runs the v3.1 adjustments locally. It verifies all 53 locations, four horizons, 23 quantiles and the submission window. It stops if the model is missing, an output already exists, or validation fails. It never posts forecasts or pushes code.
+
+- Select Lite explicitly with `python scripts/weekly.py --engine lite`.
+- Select the original v2 blend explicitly with `python scripts/weekly.py --engine v2`. Review the problem before falling back. Never replace an existing submission.
+- If the CDC data are stale, wait for the release and rerun. Inspect any warnings from fetch_data.py. A missing Wednesday admissions snapshot stops v3.1.
+- The older `python scripts/forecast.py` command assumes that data were refreshed first. It retains v2 by default unless a private path is provided through TRIO_V31_HOME or --v31-home. Specify --engine full, lite or v2 to require that exact release.
+
+## Review and submit
+
+1. Inspect the selected version, plot and CDC file in results/submissions/. The all-models table retains the upstream **ensemble** as the v2 control. A v3.1 run also contains either **trio_v31** or **trio_v31_lite**. Only the corresponding selected forecast goes in the team CSV. To compare medians, open the all-models table at the [local preview](https://sahillab.com/flu-forecast/#compare). The browser reads it locally.
+2. On a method change, review current CDC guidance and update the hub metadata for the actual version, methods and effective reference date before submitting. The existing hub_metadata file describes v2. Keep the registered SahilLab-Trio identifier. Confirm any open method-change questions with the FluSight coordinators.
+3. Run `python scripts/check_submission.py results/submissions/<date>-SahilLab-Trio.csv` immediately before sending. Require OK. In sahiljangra12/FluSight-forecast-hub create the branch `SahilLab-Trio-<date>` from current main. Add the single team CSV as `model-output/SahilLab-Trio/<date>-SahilLab-Trio.csv`. Send the usual pull request to cdcepi/FluSight-forecast-hub main. Follow the hub validation check. Never send the all-models CSV, test runs or private package.
+4. After submitting, run `python scripts/build_site.py`. Check that the correct week and version appear. The build verifies the selected stream against the team CSV, and leaves the v2 replay separate. Commit the team's three weekly outputs, refreshed data including dated snapshots, and docs/data to this project. Inspect the staged paths before pushing. Keep the original archive intact.
+
+## Offline rehearsal
+
+The following uses the existing weekly components on a checkout whose latest observation is December 19, 2026. For later checkouts substitute the current saved component date. Change the trial directory on repeated runs. This check does not train the three upstream models or send files. The live submission clock is checked separately.
+
+```bash
+python scripts/forecast.py --engine full --v31-home "$HOME/Downloads/SahilLab-Trio-v3.1.zip" \
+  --reuse-components results/submissions/2026-12-26-all-models.csv \
+  --out-dir .trio-trials/full
+```
+
+Use the [hub calendar](https://github.com/cdcepi/FluSight-forecast-hub) and [submission guidance](https://github.com/cdcepi/FluSight-forecast-hub/blob/main/model-output/README.md) for dates and eligibility. The 75% rule applies to available hospital admission quantile targets excluding horizon −1.
+
+## Friday
+
+Run `python scripts/fetch_rank.py` after CDC publishes the new hospitalization report. Verify the report date and commit docs/data/cdc_rank.json. Scores on the website come from the saved week and the CDC report. Local previews do not change them.

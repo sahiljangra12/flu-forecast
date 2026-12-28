@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Private weekly release and trial output
+SahilLab-Trio-v3*.zip
+Trio-v3*/
+.trio-trials/

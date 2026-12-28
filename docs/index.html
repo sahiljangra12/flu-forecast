@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=31">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Cpath d='M6 22 L12 16 L17 19 L26 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>history.scrollRestoration = "manual"; window.scrollTo(0, 0);</script>
 <style>
@@ -52,7 +52,7 @@ html body nav.nav a.brand::before{content:"";display:block;position:static;flex:
 <header class="hero" id="top">
   <div class="pill"><span class="live-dot"></span><span id="status-pill">Live on the CDC FluSight hub</span></div>
   <h1 class="headline">See flu coming.<br><span class="grad">Four weeks ahead.</span></h1>
-  <p class="lede" style="margin:22px auto 0">Every Wednesday, three different kinds of model forecast flu hospital admissions for all 50 states, DC, Puerto Rico and the nation. A blend of the three, weighted by past accuracy, goes to the CDC.</p>
+  <p class="lede" style="margin:22px auto 0">Each Wednesday, Trio forecasts flu hospital admissions for all 50 states, DC, Puerto Rico and the US. See the latest forecast or <a href="#compare">compare a Trio v3.1 run</a>.</p>
   <a class="pill rank-pill" id="rank-pill" href="#live" hidden></a>
 
   <div class="hero-card reveal in" id="forecast">
@@ -113,20 +113,41 @@ html body nav.nav a.brand::before{content:"";display:block;position:static;flex:
 <!-- MODELS -->
 <section id="models" style="background:#fff">
   <div class="wrap center reveal">
-    <p class="eyebrow">Three models</p>
+    <p class="eyebrow">Trio · Base models</p>
     <h2 class="h2">Three ways of thinking.<br>One forecast.</h2>
-    <p class="lede">A statistician, a decision-tree machine and a neural network each make their own forecast. The final forecast is a blend that gives more weight to whichever has been most accurate.</p>
+    <p class="lede">A Bayesian model, decision trees and a neural network each forecast admissions. Trio v3.1 starts with the v2 blend and adjusts it for regional trends, reporting delays and each state’s typical share of US admissions.</p>
   </div>
   <div class="wrap models reveal" id="model-cards"></div>
   <div class="wrap reveal" style="margin-top:18px">
     <div class="card" style="background:var(--bg)">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
         <div><h3 style="margin:0">Side by side: <span id="mc-loc">United States</span></h3>
-        <p class="note" style="margin:4px 0 0">Median forecast from each model, and the Trio blend that is submitted.</p></div>
+        <p class="note" style="margin:4px 0 0">Median forecasts for <span id="models-date"></span>. The dashed line shows the selected Trio forecast.</p></div>
         <select id="mc-select" aria-label="Choose a location for the model comparison"></select>
       </div>
       <div class="chart" id="models-chart" style="margin-top:12px"></div>
       <div class="chart-legend" id="models-legend"></div>
+    </div>
+  </div>
+  <div class="wrap reveal" id="compare">
+    <div class="card compare-card">
+      <div class="compare-top">
+        <div><p class="compare-label">Trio v3.1 · Local preview</p>
+          <h3>Compare a forecast</h3>
+          <p class="note">Open a Full or Lite results CSV to see its four weekly estimates alongside the same week’s saved forecast. Your file stays in this browser.</p>
+        </div>
+        <div class="compare-tools">
+          <button id="choose-run" type="button">Open CSV</button>
+          <input type="file" id="run-file" accept=".csv,text/csv" hidden>
+          <button id="clear-run" type="button" hidden>Clear</button>
+        </div>
+      </div>
+      <p class="note" id="preview-msg" role="status">Choose the shadow forecast, weekly all-models file or submission CSV.</p>
+      <div id="preview" hidden>
+        <label for="preview-loc">Location</label>
+        <select id="preview-loc"></select>
+        <div id="preview-grid"></div>
+      </div>
     </div>
   </div>
 </section>
@@ -135,13 +156,13 @@ html body nav.nav a.brand::before{content:"";display:block;position:static;flex:
 <section id="record" class="dark">
   <div class="wrap center reveal">
     <p class="eyebrow" style="color:#2997ff">Track record</p>
-    <h2 class="h2">Tested on three seasons<br>it had never seen.</h2>
-    <p class="lede">Each model was replayed week by week through 2023–24, 2024–25, 2025–26 and the first weeks of this season, seeing only the data that existed at the time. Then every forecast was scored against what really happened. Version 2 (December 2026) corrects for late hospital reports, reads emergency-department visits and sets the width of its ranges from its own record.</p>
-    <div class="giant grad" id="giant">0.67</div>
+    <h2 class="h2">Trio v2<br>Historical replay</h2>
+    <p class="lede">These scores cover the original v2 replay over three past seasons and the first weeks of 2026–27. Some earlier emergency visit data were reconstructed. The live record below tracks the forecasts sent to CDC by version.</p>
+    <div class="giant grad" id="giant">—</div>
     <p class="lede" style="margin-top:0">error relative to the CDC baseline (1.00). Lower is better.</p>
     <div class="big-stats">
-      <div><b id="bs-1">16,522</b><span>forecasts scored</span></div>
-      <div><b id="bs-2">33%</b><span>less error than the CDC baseline</span></div>
+      <div><b id="bs-1">—</b><span>forecasts scored</span></div>
+      <div><b id="bs-2">—</b><span>less error than the CDC baseline</span></div>
       <div><b id="bs-3">—</b><span id="bs-3-label">against the CDC's ensemble of every team, in this replay</span></div>
     </div>
   </div>
@@ -176,7 +197,7 @@ html body nav.nav a.brand::before{content:"";display:block;position:static;flex:
   <div class="wrap center reveal">
     <p class="eyebrow">Replay</p>
     <h2 class="h2">What it would have said.</h2>
-    <p class="lede">Go back to any past season and see the forecast Trio would have made, weeks before the numbers came in.</p>
+    <p class="lede">Explore what Trio v2 would have forecast at each point in a past season.</p>
     <div class="controls">
       <select id="rp-loc" aria-label="Replay location"></select>
       <div class="seg" id="rp-season">
@@ -197,7 +218,7 @@ html body nav.nav a.brand::before{content:"";display:block;position:static;flex:
       <div class="chart" id="replay-chart"></div>
       <div class="chart-legend">
         <span><i class="ln" style="border-color:var(--ink)"></i>What was reported</span>
-        <span><i class="ln" style="border-color:var(--blue)"></i>Trio median, made ahead of time</span>
+        <span><i class="ln" style="border-color:var(--blue)"></i>Trio v2 replay median</span>
         <span><i class="sw" style="background:rgba(0,113,227,.14)"></i>Trio 95% range</span>
         <span><i class="ln" style="border-color:var(--cdc);border-top-style:dashed"></i>CDC ensemble median</span>
       </div>
@@ -231,7 +252,7 @@ html body nav.nav a.brand::before{content:"";display:block;position:static;flex:
   <div class="wrap reveal" style="margin-top:18px">
     <div class="card">
       <h3>Submissions to CDC FluSight</h3>
-      <table class="subs"><thead><tr><th>Forecast for week ending</th><th>Locations</th><th>Weeks scored so far</th><th>Status</th></tr></thead><tbody id="subs-body"></tbody></table>
+      <div class="versions-table"><table class="subs"><thead><tr><th>Forecast for week ending</th><th>Locations</th><th>Weeks scored so far</th><th>Status</th></tr></thead><tbody id="subs-body"></tbody></table></div>
       <p class="note" id="live-note" style="margin-top:14px;font-size:13px"></p>
     </div>
   </div>
@@ -262,7 +283,7 @@ html body nav.nav a.brand::before{content:"";display:block;position:static;flex:
     <div class="card step">
       <svg viewBox="0 0 44 44"><rect x="6" y="6" width="32" height="32" rx="9" fill="#e3f8e9"/><path d="M14 22l6 6 11-12" stroke="#1a7f37" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div class="num">By 11 PM Eastern</div><h3>Blend and submit</h3>
-      <p>The three are blended by past accuracy, the width of the range is set from how this season's ranges have done, and the result is checked and sent to the CDC hub as a pull request.</p>
+      <p>The weekly run checks all 4,876 quantiles across 53 locations. The team reviews the selected version and sends the forecast to CDC through a pull request.</p>
     </div>
   </div>
   <div class="wrap reveal" style="margin-top:80px">
@@ -286,7 +307,7 @@ html body nav.nav a.brand::before{content:"";display:block;position:static;flex:
 </footer>
 
 <script src="d3.min.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=31"></script>
 <script defer src="https://sahiljangra12.github.io/ask/ask.js" data-site="Trio Flu Forecast" data-base="/flu-forecast/" data-accent="#0071e3" data-about="Weekly CDC FluSight forecasts of US flu hospital admissions by Sahil Lab."></script>
 <style id="a11y-audit">.down,.s .down{color:#c4302b!important}a{color:#006cda}p a,li a{text-decoration:underline;text-underline-offset:2px}</style><script src="/flu-forecast/vendor/a11y.js" defer></script><script src="https://sahiljangra12.github.io/assets/lab/lab-bar.js" defer></script></body>
 </html>

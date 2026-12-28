@@ -4,10 +4,18 @@ Weekly forecasts of confirmed influenza hospital admissions for the 50 US states
 and the US as a whole, one to four weeks ahead, in the format used by the CDC's
 [FluSight](https://github.com/cdcepi/FluSight-forecast-hub) forecasting challenge.
 
-**Live site: https://sahiljangra12.github.io/flu-forecast/** (current forecast for every state,
+**Live site: https://sahillab.com/flu-forecast/** (current forecast for every state,
 model comparison, track record, season replays and a live score of each week's submission).
 
-Three different kinds of model make the forecast, and a weighted blend of them is the final answer:
+## Trio v3.1 weekly workflow
+
+The [Wednesday workflow](WEEKLY.md) now supports Full and Lite through the private v3.1 package. The public repository includes the integration and validation code. It keeps v2 available independently. The website labels each actual forecast by version and can [preview a local CSV](https://sahillab.com/flu-forecast/#compare) without publishing it.
+
+With dependencies installed and the private ZIP in Downloads, run `python scripts/weekly.py` on Wednesday after the CDC update. Full is the default for this command. Use `--engine lite` or `--engine v2` for an explicit alternative. Review the file and model metadata before the usual manual hub submission. Existing v1 and v2 records remain attributed to their original versions.
+
+## Base forecasts
+
+The three original models and their v2 blend supply the upstream forecasts.
 
 | Step | Technique | File |
 |---|---|---|
@@ -17,14 +25,14 @@ Three different kinds of model make the forecast, and a weighted blend of them i
 | Neural network | GRU recurrent network with a non-crossing quantile output, in JAX + Optax; reads ED visits | `flu/nn.py` |
 | Ensemble | Weighted blend of the three; the width of the range is set each week from how past ranges did | `flu/calibrate.py` |
 
-This is version 2 (December 2026). Version 1, submitted for reference dates 2026-11-28 and
+The original calibrated blend is version 2 (December 2026). Version 1, submitted for reference dates 2026-11-28 and
 2026-12-05, was the plain average of the three models on uncorrected data, without ED visits.
 Its code is commit `cbffbdb` and its scores are kept in `results/v1/`.
 
 A forecast here is not one number. For every state and week it gives 23 quantiles (1% to 99%), so it
 says both what is most likely and how unsure the model is.
 
-## Results
+## Version 2 replay results
 
 Each model was replayed over three past seasons (2023-24, 2024-25, 2025-26). At every past forecast
 date it was given only the data that existed that week, and its forecast was then scored against
@@ -121,11 +129,11 @@ pip install -r requirements.txt
 
 On a Mac, LightGBM may also need `brew install libomp`.
 
-Each week, after the CDC updates its data on Wednesday (the full routine is in `WEEKLY.md`):
+For the full weekly routine see [WEEKLY.md](WEEKLY.md). To run the original v2 steps manually after the CDC posts data on Wednesday, use the following commands.
 
 ```
 python scripts/fetch_data.py                      # newest admissions and ED tables, and all snapshots
-python scripts/forecast.py                        # team SahilLab, model Trio by default
+python scripts/forecast.py --engine v2             # original blend
 python scripts/check_submission.py results/submissions/<date>-SahilLab-Trio.csv
 ```
 

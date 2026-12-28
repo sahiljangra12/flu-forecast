@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from flu.common import DATA, RESULTS  # noqa: E402
 
+from flu.weekly import LABELS, selected_model  # noqa: E402
+
 OUT = ROOT / "docs" / "data"
 # Quantiles the site draws: 95%, 80%, 50% ranges and the median.
 SITE_Q = [0.025, 0.1, 0.25, 0.5, 0.75, 0.9, 0.975]
@@ -50,6 +52,23 @@ def quantile_block(df: pd.DataFrame) -> dict:
     return out
 
 
+def read_weekly(path):
+    """Resolve the submitted version without replacing v2 in calibration history."""
+    ref = path.name[:10]
+    d = pd.read_csv(path, dtype={"location": str})
+    model = selected_model(d.model)
+    version = "v1" if ref in {"2026-11-28", "2026-12-05"} else LABELS[model]
+    expected = pd.read_csv(path.with_name(f"{ref}-SahilLab-Trio.csv"), dtype={"location": str})
+    chosen = d[d.model == model].drop(columns="model").reset_index(drop=True)
+    if set(chosen.reference_date) != {ref} or not chosen.equals(expected):
+        raise ValueError(f"Submission and selected model disagree for {ref}")
+    if model != "ensemble":
+        d["model"] = d["model"].replace({"ensemble": "v2_control", model: "ensemble"})
+    d = d.rename(columns={"output_type_id": "quantile"})
+    d["quantile"] = d["quantile"].astype(float).round(3)
+    return d, version
+
+
 def main() -> None:
     (OUT / "loc").mkdir(parents=True, exist_ok=True)
     locs = pd.read_csv(DATA / "locations.csv", dtype=str)
@@ -58,13 +77,10 @@ def main() -> None:
 
     # ---- live submissions ----------------------------------------------------------
     subs = sorted((RESULTS / "submissions").glob("*-all-models.csv"))
-    submissions = {}
+    submissions, versions = {}, {}
     for f in subs:
         ref = f.name[:10]
-        d = pd.read_csv(f, dtype={"location": str})
-        d = d.rename(columns={"output_type_id": "quantile"})
-        d["quantile"] = d["quantile"].astype(float).round(3)
-        submissions[ref] = d
+        submissions[ref], versions[ref] = read_weekly(f)
     latest_ref = max(submissions) if submissions else None
 
     # ---- back-test forecasts: the calibrated blend, each season calibrated on earlier seasons
@@ -151,6 +167,7 @@ def main() -> None:
         "data_through": hosp["date"].max().strftime("%Y-%m-%d"),
         "latest_reference_date": latest_ref,
         "submissions": sorted(submissions),
+        "versions": versions,
         "quantiles": SITE_Q,
         "model_names": MODEL_NAMES,
         "locations": map_rows,

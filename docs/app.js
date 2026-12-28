@@ -63,6 +63,10 @@ function allRefs() {
   Object.keys(S.live.subs).forEach(r => s.add(r));
   return [...s].sort();
 }
+function versionLabel(ref) {
+  const v = S.meta.versions?.[ref];
+  return ["v1","v2","v3.1 Full","v3.1 Lite"].includes(v) ? v : "Version pending";
+}
 function latestRef() { const r = allRefs(); return r[r.length - 1]; }
 /** Trio ensemble forecast {h: q7} for a location and reference date. */
 function forecast(code, ref = latestRef()) {
@@ -219,7 +223,7 @@ function renderHero(animate = true) {
     <div class="stat"><div class="k">Expected in 4 weeks</div><div class="v">${fmtN(f3)}</div><div class="s"><span class="${chg3 >= 0 ? "up" : "down"}">${fmtPct(chg3)}</span> · week ending ${fmtShort(addDays(refD, 21))}</div></div>
     <div class="stat"><div class="k">States expected to rise</div><div class="v">${rising}<span style="font-size:20px;color:var(--ink-3)"> / ${n}</span></div><div class="s">by more than 10% in 4 weeks</div></div>
     <div class="stat"><div class="k">Next forecast</div><div class="v" style="font-size:26px;padding-top:6px">${nextWednesday()}</div><div class="s">submitted to CDC by 11 PM ET</div></div>`;
-  document.getElementById("status-pill").textContent = `Live on CDC FluSight · forecast of ${fmtShort(refD)} · data through ${fmtShort(lo.date)}`;
+  document.getElementById("status-pill").textContent = `Trio ${versionLabel(ref)} · ${fmtShort(refD)} forecast · CDC data through ${fmtShort(lo.date)}`;
 }
 function nextWednesday() {
   const now = new Date(); const et = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
@@ -293,6 +297,7 @@ async function renderModelsChart(animate = true) {
   const L = S.loc[code]; const ref = (() => { const rs = Object.keys(L.forecasts).sort(); return rs[rs.length - 1]; })();
   const leg = document.getElementById("models-legend");
   if (!ref) { el.innerHTML = '<div class="skeleton">Per-model forecasts appear after the next site rebuild.</div>'; leg.innerHTML = ""; return; }
+  document.getElementById("models-date").textContent = fmtLong(parseDate(ref)) + " · " + versionLabel(ref);
   const F = L.forecasts[ref]; const refD = parseDate(ref);
   const hist = history(code).filter(d => d.date >= addDays(refD, -7 * 12) && d.date <= addDays(refD, 21));
   const anchor = history(code).filter(d => d.date < refD).slice(-1)[0];
@@ -496,7 +501,7 @@ function renderLive() {
     }
     const onHub = hub ? hub.includes(ref) : null;
     const status = onHub === true ? '<span class="badge ok">Merged on CDC hub</span>' : onHub === false ? '<span class="badge">Submitted</span>' : '<span class="badge">Submitted</span>';
-    rows = `<tr><td>${fmtLong(refD)}</td><td>${locs}</td><td>${scoredH.size} of 4 ${scoredH.size ? "" : '<span class="badge wait">awaiting CDC data</span>'}</td><td>${status}</td></tr>` + rows;
+    rows = `<tr><td>${fmtLong(refD)}<br><small>${versionLabel(ref)}</small></td><td>${locs}</td><td>${scoredH.size} of 4 ${scoredH.size ? "" : '<span class="badge wait">awaiting CDC data</span>'}</td><td>${status}</td></tr>` + rows;
   }
   document.getElementById("subs-body").innerHTML = rows;
   document.getElementById("live-grid").innerHTML = `
@@ -585,6 +590,90 @@ async function fetchLive() {
   try { Object.assign(S.live.cdc, parseHub(await getText(`${HUB_RAW}model-output/FluSight-ensemble/${ref}-FluSight-ensemble.csv`))); } catch (e) {}
 }
 
+/* A local comparison never changes the live forecast, scores, or submission record. */
+function parsePreview(text) {
+  const rows = d3.csvParse(text.replace(/^\uFEFF/, ""));
+  const ref = rows[0]?.reference_date, dt = ref && parseDate(ref);
+  if (!dt || dt.getUTCDay() !== 6 || fmtDate(dt) !== ref) throw Error("Expected a Saturday reference date.");
+  const wide = rows.columns.includes("q0.5");
+  const labels = new Map([["Trio-v3.1-shadow", "v3.1 Full"], ["Trio-v3.1-lite", "v3.1 Lite"],
+    ["trio_v31", "v3.1 Full"], ["trio_v31_lite", "v3.1 Lite"]]);
+  const models = [...new Set(rows.map(r => r.model).filter(m => labels.has(m)))];
+  if (models.length > 1 || (rows.columns.includes("model") && !models.length))
+    throw Error("Choose a single Trio v3.1 Full or Lite result.");
+  const levels = [.01, .025, ...d3.range(1, 20).map(i => i / 20), .975, .99];
+  const codes = new Set(S.meta.locations.map(l => l.code));
+  function extract(model) {
+    const grid = new Map();
+    for (const r of rows) {
+      if (r.model !== model) continue;
+      const h = Number(r.horizon), loc = r.location;
+      if (!codes.has(loc) || !/^[0-3]$/.test(r.horizon) || r.reference_date !== ref ||
+          (wide ? r.week_ending : r.target_end_date) !== fmtDate(addDays(dt, 7*h)) ||
+          (wide ? r.mode !== "SHADOW_ONLY" : r.target !== "wk inc flu hosp" || r.output_type !== "quantile"))
+        throw Error("Check the target, locations and dates in the CSV.");
+      const id = loc + "-" + h;
+      if (!grid.has(id)) grid.set(id, Array(23).fill(null));
+      const q = grid.get(id);
+      function add(i, v) {
+        if (i < 0 || q[i] !== null || !/^\d+$/.test(v) || !Number.isSafeInteger(+v)) throw Error("Invalid or repeated quantile.");
+        q[i] = +v;
+      }
+      if (wide) levels.forEach((v,i) => add(i,r["q"+v]));
+      else add(levels.indexOf(+r.output_type_id), r.value);
+    }
+    if (grid.size !== codes.size * 4 || [...grid.values()].some(a => a.some((v,i) => v == null || (i && v < a[i-1]))))
+      throw Error("Expected 53 locations, 4 horizons and 23 ordered quantiles.");
+    return grid;
+  }
+  const model = models[0];
+  return { ref, label: labels.get(model) || "Local CSV", grid: extract(model),
+    control: rows.some(r => r.model === "ensemble") ? extract("ensemble") : null };
+}
+
+function setupPreview() {
+  const byId = id => document.getElementById(id);
+  const file = byId("run-file"), preview = byId("preview"), clear = byId("clear-run");
+  const msg = byId("preview-msg"), help = msg.textContent, loc = byId("preview-loc");
+  let run = null, pending = 0;
+  fillSelect("preview-loc", "US");
+  function show() {
+    if (!run) return;
+    const saved = S.meta.forecasts[run.ref]?.[loc.value];
+    const comparison = run.control ? "v2 control" : "Saved " + versionLabel(run.ref);
+    msg.textContent = run.label + " · " + fmtLong(parseDate(run.ref)) + " · Local preview only";
+    const cards = [0,1,2,3].map(h => {
+      const key = loc.value + "-" + h, q = run.grid.get(key);
+      const base = run.control ? run.control.get(key)[11] : saved?.[h]?.[MED];
+      const card = document.createElement("div");
+      const detail = base == null ? "No matching saved week" : comparison + " · " + fmtN(base);
+      for (const [tag, str] of [["span", fmtLong(addDays(parseDate(run.ref),7*h))], ["b", fmtN(q[11])],
+           ["span", "95% range " + fmtN(q[1]) + "–" + fmtN(q[21])], ["small", detail]]) {
+        const node = document.createElement(tag); node.textContent = str; card.append(node);
+      }
+      return card;
+    });
+    byId("preview-grid").replaceChildren(...cards);
+    preview.hidden = clear.hidden = false;
+  }
+  function reset() {
+    pending++; run = null; file.value = ""; msg.textContent = help;
+    byId("preview-grid").replaceChildren(); preview.hidden = clear.hidden = true;
+  }
+  byId("choose-run").onclick = () => file.click();
+  clear.onclick = reset;
+  loc.onchange = show;
+  file.onchange = async () => {
+    const f = file.files[0]; if (!f) return;
+    reset(); const token = pending;
+    try {
+      if (f.size > 5000000) throw Error("Choose a weekly CSV smaller than 5 MB.");
+      const text = await f.text(); if (token !== pending) return;
+      run = parsePreview(text); show();
+    } catch (e) { if (token === pending) msg.textContent = "Could not open the forecast. " + e.message; }
+  };
+}
+
 /* ---------------------------------------------------------------- wiring */
 function seg(id, attr, fn) {
   const el = document.getElementById(id);
@@ -606,6 +695,7 @@ function renderAll(animate = false) {
 (async function init() {
   S.meta = await getJSON("data/meta.json");
   document.getElementById("build-info").textContent = `Site data built ${S.meta.built}; CDC data and new submissions are read live from the FluSight hub on each visit.`;
+  setupPreview();
   await loadLoc("US");
   fillSelect("loc-select", S.sel); fillSelect("mc-select", S.mcSel); fillSelect("rp-loc", S.rpLoc);
   renderHero(true); renderMap(); renderModelCards(); renderScores(); renderLive(); renderRank();
