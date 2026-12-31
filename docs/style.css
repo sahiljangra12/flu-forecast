@@ -262,3 +262,4 @@ code,kbd,samp,pre{font-variant-numeric:slashed-zero tabular-nums}
 blockquote,q,.quote{hanging-punctuation:first last}
 mark{padding:.06em .22em;margin-inline:-.22em;border-radius:.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 :where(a,button,input,select,textarea,summary,[tabindex]):where(:focus-visible){outline:2px solid currentColor;outline-offset:3px}
+td small{font-size:12px}
