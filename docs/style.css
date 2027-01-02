@@ -263,3 +263,12 @@ blockquote,q,.quote{hanging-punctuation:first last}
 mark{padding:.06em .22em;margin-inline:-.22em;border-radius:.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 :where(a,button,input,select,textarea,summary,[tabindex]):where(:focus-visible){outline:2px solid currentColor;outline-offset:3px}
 td small{font-size:12px}
+
+/* Hold the space of what the script fills in, so the page does not jump. Applies only while a box is still empty. */
+#hero-chart:empty { min-height: 400px; }
+#hero-stats:empty { min-height: 138px; }
+@media (max-width: 820px) { #hero-stats:empty { min-height: 290px; } }
+@media (max-width: 599px) { #hero-chart:empty { min-height: 300px; } #hero-stats:empty { min-height: 361px; } }
+.rank-pill:empty::before { content: "\00a0"; }
+@media (max-width: 620px) { .hero:has(#hero-stats:empty) .hc-sub { min-height: 44px; } }
+@media (max-width: 480px) { .hero:has(#hero-stats:empty) > .pill:first-child { min-height: 57px; box-sizing: border-box; } }
